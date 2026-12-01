@@ -1,0 +1,51 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+
+# Raw and processed datasets
+data/
+dataset/
+datasets/
+raw/
+processed/
+
+# Training outputs and checkpoints
+runs/
+outputs/
+checkpoints/
+models/
+
+# Trained model weights
+*.pt
+*.pth
+*.onnx
+*.weights
+*.tflite
+*.h5
+*.keras
+*.pkl
+*.joblib
+*.safetensors
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local logs and temporary files
+*.log
+*.tmp
+
+# Operating system files
+.DS_Store
+Thumbs.db
