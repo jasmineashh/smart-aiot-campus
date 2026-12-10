@@ -178,3 +178,22 @@ above 0.30 where strangers started to be accepted (the stranger sample is small:
 - Plate OCR with EasyOCR is weak on small Arabic letters (10 of 37 plates read confidently), so
   plates are verified manually before linking; a dedicated plate model would improve this.
 - The backend currently allows everyone at cameras without access rules; reviewing this default is pending.
+
+## Platform logins for dataset people (`create_accounts.py`)
+
+Gives every student, professor and staff member in the dataset a login account
+(visitors get none). Each person gets a **unique random password**; the only
+copy is written to `account_credentials.csv` (git-ignored, owner-read-only).
+
+Requirements: backend running in Development, `DevSeed:IntegrationImportEnabled`
+set to `true` in user-secrets, the device key, and an admin login.
+
+```bash
+python create_accounts.py                       # dry run: counts per role
+python create_accounts.py --apply               # create accounts + CSV
+python create_accounts.py --apply --reset --only TEST-S004   # new password for one person
+```
+
+People sign in on the website with their **University ID** (e.g. `TEST-S001`)
+and the password from their row. Re-running is safe: people who already have
+a password are skipped unless `--reset` is given.
