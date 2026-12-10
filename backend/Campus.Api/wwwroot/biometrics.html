@@ -109,6 +109,25 @@
   .lg-weekend::before { background: var(--idle-bg) !important; }
   .me-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
   @media (max-width: 860px) { .me-grid { grid-template-columns: 1fr; } }
+  /* Face enrolment */
+  .enrol-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 860px) { .enrol-grid { grid-template-columns: 1fr; } }
+  .enrol-video { width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 12px; object-fit: cover; transform: scaleX(-1); }
+  .enrol-placeholder { width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; border: 1px dashed var(--line); display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; color: var(--muted); }
+  .shots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+  .shot { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 2px solid var(--line); background: var(--bg); }
+  .shot img { width: 100%; height: 100%; object-fit: cover; }
+  .shot.ok { border-color: var(--ok); } .shot.bad { border-color: var(--bad); }
+  .shot button { position: absolute; top: 3px; right: 3px; border: 0; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; line-height: 22px; padding: 0; }
+  .shot .tag { position: absolute; bottom: 0; left: 0; right: 0; font-size: 11px; padding: 2px 4px; text-align: center; color: #fff; }
+  .shot.ok .tag { background: var(--ok); } .shot.bad .tag { background: var(--bad); }
+  .btn.secondary { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .msg { padding: 10px 12px; border-radius: 10px; font-size: 14px; margin-top: 10px; }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); } .msg.bad { background: var(--bad-bg); color: var(--bad); } .msg.info { background: var(--bg); color: var(--muted); }
+  .facelist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; list-style: none; }
+  .facelist { padding: 0; margin: 6px 0 0; }
+  .linkbtn { border: 0; background: none; color: var(--bad); cursor: pointer; font: inherit; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -230,6 +249,35 @@
   </section>
 
   <section id="tab-people" class="hidden">
+    <div class="card hidden" id="enrolPanel">
+      <div class="me-head" style="margin-bottom:12px">
+        <div>
+          <h2 style="margin:0">Enrol face · <span id="enrolName"></span></h2>
+          <div class="muted" id="enrolSub"></div>
+        </div>
+        <button class="btn secondary" id="enrolClose">Close</button>
+      </div>
+      <div class="enrol-grid">
+        <div>
+          <video id="enrolVideo" class="enrol-video hidden" autoplay playsinline muted></video>
+          <div id="enrolPlaceholder" class="enrol-placeholder">Start the camera, or upload photos of the person.<br>Good light, one face, looking at the camera.</div>
+          <div class="filters" style="margin:10px 0 0">
+            <button class="btn" id="camStart">Start camera</button>
+            <button class="btn" id="camShot" disabled>📸 Capture</button>
+            <label class="btn secondary" style="display:inline-block">Upload photos<input type="file" id="enrolFiles" accept="image/jpeg,image/png" multiple hidden></label>
+          </div>
+        </div>
+        <div>
+          <h2>New photos <span class="muted" id="shotCount">(0 / 5)</span></h2>
+          <p class="muted" style="margin:0">Take 3–5 photos: straight on, slightly left, slightly right.</p>
+          <div class="shots" id="shots"></div>
+          <button class="btn" id="enrolSave" disabled>Save faces</button>
+          <div id="enrolMsg"></div>
+          <h2 style="margin-top:16px">Enrolled faces <span class="muted" id="faceTotal"></span></h2>
+          <ul class="facelist" id="faceList"></ul>
+        </div>
+      </div>
+    </div>
     <div class="card">
       <div class="filters">
         <input id="pSearch" placeholder="Search name or ID">
@@ -350,6 +398,7 @@ async function load() {
     if (tab === "vehicles") await loadVehicles();
     if (tab === "cameras") renderCameras();
     if (tab === "live") startLive(); else stopLive();
+    if (tab !== "people") closeEnrol();
   } catch (e) { showError(e); }
 }
 
@@ -456,9 +505,10 @@ async function loadPeople() {
   if ($("pType").value) q.set("type", $("pType").value);
   const people = await get("/api/persons?" + q);
   $("peopleTable").innerHTML = people.length
-    ? `<tr><th>ID</th><th>Name</th><th>Type</th><th>Department</th><th>Faces</th><th>Status</th></tr>` +
+    ? `<tr><th>ID</th><th>Name</th><th>Type</th><th>Department</th><th>Faces</th><th>Status</th><th></th></tr>` +
       people.map((p) => `<tr><td>${esc(p.universityId)}</td><td>${esc(p.fullName)}</td><td>${esc(enumName(p.type, PERSON_TYPES))}</td>
-        <td>${esc(p.department || "—")}</td><td>${p.faceCount ?? 0}</td><td>${p.isActive ? "Active" : "Inactive"}</td></tr>`).join("")
+        <td>${esc(p.department || "—")}</td><td>${p.faceCount ?? 0}</td><td>${p.isActive ? "Active" : "Inactive"}</td>
+        <td><button class="btn secondary" data-enrol="${p.id}" data-name="${esc(p.fullName)}" data-uid="${esc(p.universityId || "")}">Enrol face</button></td></tr>`).join("")
     : `<tr><td class="muted">No people found.</td></tr>`;
 }
 $("pGo").onclick = () => load();
@@ -490,6 +540,158 @@ $("alertsTable").addEventListener("click", async (e) => {
   }
   catch (err) { showError(err); }
 });
+
+// ---------- face enrolment (admin) ----------
+const MAX_SHOTS = 5;
+let enrolPerson = null, camStream = null, shots = [];
+
+async function send(method, path, body) {
+  const csrf = await get("/api/auth/csrf");
+  if (!csrf?.requestToken) throw new Error("Missing request token");
+  const r = await fetch(path, {
+    method, credentials: "same-origin", cache: "no-store",
+    headers: { "X-CSRF-TOKEN": csrf.requestToken, ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 401 || r.status === 403) lockDashboard("Your session or permissions no longer allow access.");
+  const data = r.status === 204 ? null : await r.json().catch(() => null);
+  if (!r.ok) throw new Error(data?.message || `${path} → ${r.status}`);
+  return data;
+}
+function enrolMsg(kind, text) { $("enrolMsg").innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ""; }
+
+function openEnrol(id, name, uid) {
+  enrolPerson = { id: +id, name, uid };
+  shots = [];
+  $("enrolName").textContent = name;
+  $("enrolSub").textContent = uid;
+  $("enrolPanel").classList.remove("hidden");
+  enrolMsg("", "");
+  renderShots();
+  loadFaces();
+  $("enrolPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function closeEnrol() {
+  stopCamera();
+  enrolPerson = null; shots = [];
+  $("enrolPanel").classList.add("hidden");
+}
+function stopCamera() {
+  if (camStream) camStream.getTracks().forEach((t) => t.stop());
+  camStream = null;
+  $("enrolVideo").classList.add("hidden");
+  $("enrolPlaceholder").classList.remove("hidden");
+  $("camShot").disabled = true;
+  $("camStart").textContent = "Start camera";
+}
+async function startCamera() {
+  if (camStream) return stopCamera();
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+    $("enrolVideo").srcObject = camStream;
+    $("enrolVideo").classList.remove("hidden");
+    $("enrolPlaceholder").classList.add("hidden");
+    $("camShot").disabled = false;
+    $("camStart").textContent = "Stop camera";
+  } catch (e) {
+    enrolMsg("bad", "Camera not available (" + (e.name || e.message) + "). Allow camera access in the browser, or upload photos instead.");
+  }
+}
+// Draw any image source to a JPEG, max 1280 px on the long side.
+function toJpeg(source, w, h) {
+  const scale = Math.min(1, 1280 / Math.max(w, h));
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+  c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.9);
+}
+function addShot(dataUrl) {
+  if (shots.length >= MAX_SHOTS) return enrolMsg("info", `Maximum ${MAX_SHOTS} photos at a time. Save these first.`);
+  shots.push({ src: dataUrl, state: "", note: "" });
+  enrolMsg("", "");
+  renderShots();
+}
+function renderShots() {
+  $("shots").innerHTML = shots.map((s, i) => `<div class="shot ${s.state}" title="${esc(s.note)}"><img src="${s.src}" alt="Photo ${i + 1}">
+    ${s.state === "ok" ? "" : `<button type="button" data-drop="${i}" aria-label="Remove photo">×</button>`}
+    ${s.state ? `<div class="tag">${s.state === "ok" ? "Saved" : "Not used"}</div>` : ""}</div>`).join("") +
+    "<div class=\"shot\"></div>".repeat(Math.max(0, MAX_SHOTS - shots.length));
+  $("shotCount").textContent = `(${shots.length} / ${MAX_SHOTS})`;
+  $("enrolSave").disabled = !shots.some((s) => !s.state);
+}
+async function loadFaces() {
+  if (!enrolPerson) return;
+  try {
+    const faces = (await get(`/api/persons/${enrolPerson.id}/faces/list`)) || [];
+    $("faceTotal").textContent = `(${faces.length} / 10)`;
+    $("faceList").innerHTML = faces.length
+      ? faces.map((f, i) => `<li><span>Face ${i + 1} <span class="muted">· ${fmtTime(f.createdAt)}</span></span>
+          <button class="linkbtn" data-delface="${f.id}">Delete</button></li>`).join("")
+      : `<li class="muted">No faces enrolled yet. The camera can't recognise this person until at least one is saved.</li>`;
+  } catch (e) { $("faceList").innerHTML = `<li class="muted">${esc(e.message)}</li>`; }
+}
+async function saveShots() {
+  const pending = shots.map((s, i) => ({ s, i })).filter(({ s }) => !s.state);
+  if (!pending.length || !enrolPerson) return;
+  $("enrolSave").disabled = true;
+  enrolMsg("info", "Checking photos with the face model…");
+  try {
+    const res = await send("POST", `/api/persons/${enrolPerson.id}/faces/from-photos`, { images: pending.map(({ s }) => s.src) });
+    res.results.forEach((r) => {
+      const shot = pending[r.index]?.s; if (!shot) return;
+      shot.state = r.saved ? "ok" : "bad";
+      shot.note = r.saved ? `Saved (quality ${Math.round((r.quality || 0) * 100)}%)` : r.reason;
+    });
+    const problems = res.results.filter((r) => !r.saved).map((r) => `Photo ${pending[r.index].i + 1}: ${r.reason}`);
+    if (res.saved && !problems.length) enrolMsg("ok", `Saved ${res.saved} face${res.saved === 1 ? "" : "s"}. ${enrolPerson.name} now has ${res.totalFaces}.`);
+    else if (res.saved) enrolMsg("ok", `Saved ${res.saved}. Not used — ${problems.join(" · ")}`);
+    else enrolMsg("bad", `No faces saved. ${problems.join(" · ")}`);
+    renderShots();
+    await loadFaces();
+    await loadPeople();
+  } catch (e) {
+    enrolMsg("bad", e.message);
+    renderShots();
+  }
+}
+
+$("peopleTable").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-enrol]");
+  if (b && role === "admin") openEnrol(b.dataset.enrol, b.dataset.name, b.dataset.uid);
+});
+$("enrolClose").onclick = closeEnrol;
+$("camStart").onclick = startCamera;
+$("camShot").onclick = () => {
+  const v = $("enrolVideo");
+  if (!v.videoWidth) return;
+  addShot(toJpeg(v, v.videoWidth, v.videoHeight));
+};
+$("enrolFiles").onchange = (e) => {
+  [...e.target.files].slice(0, MAX_SHOTS - shots.length).forEach((file) => {
+    const img = new Image();
+    img.onload = () => { addShot(toJpeg(img, img.naturalWidth, img.naturalHeight)); URL.revokeObjectURL(img.src); };
+    img.onerror = () => enrolMsg("bad", `${file.name} could not be read.`);
+    img.src = URL.createObjectURL(file);
+  });
+  e.target.value = "";
+};
+$("shots").addEventListener("click", (e) => {
+  const i = e.target.dataset?.drop; if (i === undefined) return;
+  shots.splice(+i, 1); renderShots();
+});
+$("enrolSave").onclick = saveShots;
+$("faceList").addEventListener("click", async (e) => {
+  const id = e.target.dataset?.delface; if (!id || !confirmDelete(e.target)) return;
+  try { await send("DELETE", `/api/faces/${encodeURIComponent(id)}`); await loadFaces(); await loadPeople(); }
+  catch (err) { enrolMsg("bad", err.message); }
+});
+// Two-click delete instead of a browser confirm() dialog.
+function confirmDelete(btn) {
+  if (btn.dataset.armed) return true;
+  btn.dataset.armed = "1"; btn.textContent = "Click again to delete";
+  setTimeout(() => { delete btn.dataset.armed; btn.textContent = "Delete"; }, 3000);
+  return false;
+}
 
 async function loadVehicles() {
   const q = $("vSearch").value.trim();

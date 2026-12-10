@@ -26,3 +26,24 @@ public class FaceGalleryItemDto
     public string PersonType { get; set; } = string.Empty;
     public float[] Vector { get; set; } = Array.Empty<float>();
 }
+
+// Admin dashboard: photos to turn into face embeddings (base64 JPEG/PNG)
+public class EnrollPhotosDto
+{
+    public List<string> Images { get; set; } = new();
+}
+
+public class EnrollPhotosResultDto
+{
+    public int Saved { get; set; }
+    public int TotalFaces { get; set; }
+    public List<EnrollPhotoResultDto> Results { get; set; } = new();
+}
+
+public class EnrollPhotoResultDto
+{
+    public int Index { get; set; }
+    public bool Saved { get; set; }
+    public double? Quality { get; set; }
+    public string? Reason { get; set; }
+}

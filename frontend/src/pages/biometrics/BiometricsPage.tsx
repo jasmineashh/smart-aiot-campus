@@ -62,6 +62,7 @@ export default function BiometricsPage({
           title="Smart Campus Biometric Dashboard"
           className="biometrics-frame"
           referrerPolicy="same-origin"
+          allow="camera"
         />
       </div>
 

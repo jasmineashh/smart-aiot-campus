@@ -197,3 +197,20 @@ python create_accounts.py --apply --reset --only TEST-S004   # new password for 
 People sign in on the website with their **University ID** (e.g. `TEST-S001`)
 and the password from their row. Re-running is safe: people who already have
 a password are skipped unless `--reset` is given.
+
+## Enrol faces from the website (`enroll_service.py`)
+
+Admins can add a person's face from the dashboard: **People → Enrol face**,
+then take 3–5 photos with the laptop camera or upload them. The backend sends
+the photos to this local service, which returns ArcFace embeddings (same model
+as live recognition); only the embeddings are saved, never the photos.
+
+Each photo must show exactly one clear face, large enough and not cut off;
+otherwise it is marked "Not used" with the reason.
+
+```bash
+python enroll_service.py        # keep running next to the backend (port 5300)
+```
+
+It uses the same device key as the cameras (`DEVICE_KEY`). The backend finds it
+at `FaceService:Url` (default `http://127.0.0.1:5300`).
