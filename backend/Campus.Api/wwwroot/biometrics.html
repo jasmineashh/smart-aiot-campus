@@ -92,6 +92,23 @@
   @keyframes flash { from { background: var(--hl); } to { background: transparent; } }
   .live-alert { padding: 10px 12px; border-radius: 10px; background: var(--bad-bg); color: var(--ink); margin-bottom: 8px; font-size: 14px; }
   .live-alert .t { color: var(--muted); font-size: 12px; }
+  /* My attendance */
+  .me-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .me-head .name { font-size: 20px; font-weight: 650; }
+  .rate-ok { color: var(--ok); } .rate-warn { color: var(--warn); } .rate-bad { color: var(--bad); }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; max-width: 400px; }
+  .cal .dow { font-size: 11px; color: var(--muted); text-align: center; }
+  .cal .day { aspect-ratio: 1; border-radius: 7px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
+              font: inherit; font-size: 12px; background: var(--panel); color: var(--muted); cursor: pointer; padding: 0; }
+  .cal .day.present { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); font-weight: 650; }
+  .cal .day.absent { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+  .cal .day.weekend { background: var(--idle-bg); }
+  .cal .day.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .lg-present::before { background: var(--ok-bg) !important; border-color: var(--ok) !important; }
+  .lg-absent::before { background: var(--bad-bg) !important; border-color: var(--bad) !important; }
+  .lg-weekend::before { background: var(--idle-bg) !important; }
+  .me-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+  @media (max-width: 860px) { .me-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -106,6 +123,40 @@
 <nav id="nav" class="hidden"></nav>
 <main class="hidden" id="dashboard">
   <div id="error" class="err hidden"></div>
+
+  <section id="tab-me" class="hidden">
+    <div class="card">
+      <div class="me-head">
+        <div>
+          <div class="name" id="meName">My attendance</div>
+          <div class="muted" id="meSub"></div>
+        </div>
+        <select id="meDays" aria-label="Period">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+      </div>
+    </div>
+    <div id="meEmpty" class="card muted hidden">No face profile is linked to your account yet, so there is no attendance to show. Ask the administrator to enrol your face.</div>
+    <div id="meBody">
+      <div class="stats" id="meStats" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));"></div>
+      <div class="me-grid">
+        <div class="card">
+          <h2>Calendar</h2>
+          <div class="cal" id="meCal"></div>
+          <div class="legend">
+            <span class="lg-present">On campus</span><span class="lg-absent">Absent (study day)</span><span class="lg-weekend">Fri / Sat</span>
+          </div>
+          <p class="muted" id="meDayInfo" style="margin-bottom:0">Tap a day to see your times.</p>
+        </div>
+        <div class="card">
+          <h2>Recent activity</h2>
+          <div class="tablewrap" style="max-height: 460px; overflow-y: auto;"><table id="meTable"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section id="tab-overview">
     <div class="stats" id="stats"></div>
@@ -223,8 +274,8 @@ const PERSON_TYPES = ["Student", "Staff", "Visitor"];
 const RESULTS = ["Recognized", "Unknown", "Spoof", "Denied"];
 const ALERT_TYPES = ["UnknownFace", "SpoofAttempt", "AccessDenied", "ExpiredVisitor"];
 const ALERT_LABEL = { UnknownFace: "Unknown face", SpoofAttempt: "Spoof attempt", AccessDenied: "Access denied", ExpiredVisitor: "Expired visitor" };
-const TABS = { admin: ["overview", "live", "map", "attendance", "people", "vehicles", "alerts", "cameras"], student: ["map"] };
-const TAB_LABEL = { overview: "Overview", live: "Live", map: "Building map", attendance: "Attendance", people: "People", vehicles: "Vehicles", alerts: "Alerts", cameras: "Cameras" };
+const TABS = { admin: ["overview", "live", "map", "attendance", "people", "vehicles", "alerts", "cameras"], student: ["me", "map"] };
+const TAB_LABEL = { me: "My attendance", overview: "Overview", live: "Live", map: "Building map", attendance: "Attendance", people: "People", vehicles: "Vehicles", alerts: "Alerts", cameras: "Cameras" };
 
 let role = null, tab = null, floor = 3, cameras = [], roomStats = {}, highlighted = null;
 
@@ -269,7 +320,8 @@ async function initialize() {
     if (!Array.isArray(user?.roles)) throw new Error("Invalid session response");
     role = user.roles.includes("Admin") ? "admin" : "student";
     tab = TABS[role][0];
-    $("sessionRole").textContent = role === "admin" ? "Administrator" : "University user · Map only";
+    const mainRole = ["Admin", "Professor", "Staff", "Student"].find((r) => user.roles.includes(r)) || "University user";
+    $("sessionRole").textContent = role === "admin" ? "Administrator" : `${mainRole} · ${user.universityId || ""}`;
     $("sessionMessage").classList.add("hidden");
     $("dashboard").classList.remove("hidden");
     renderNav();
@@ -289,6 +341,7 @@ async function load() {
     if (role === "admin") await loadCameras();
     else cameras = [];
     if (!role) return;
+    if (tab === "me") await loadMine();
     if (tab === "overview") await loadOverview();
     if (tab === "map") await loadMap();
     if (tab === "attendance") await loadAttendance();
@@ -299,6 +352,69 @@ async function load() {
     if (tab === "live") startLive(); else stopLive();
   } catch (e) { showError(e); }
 }
+
+// ---------- my attendance (any signed-in user, own records only) ----------
+let meCalendar = [];
+const fmtClock = (s) => asDate(s).toLocaleTimeString("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit" });
+const fmtDay = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+async function loadMine() {
+  const me = await get(`/api/attendance/me?days=${$("meDays").value}`);
+  if (!me || !me.linked) {
+    $("meName").textContent = "My attendance";
+    $("meSub").textContent = "";
+    $("meEmpty").classList.remove("hidden");
+    $("meBody").classList.add("hidden");
+    return;
+  }
+  $("meEmpty").classList.add("hidden");
+  $("meBody").classList.remove("hidden");
+  $("meName").textContent = me.fullName;
+  $("meSub").textContent = [me.universityId, me.department, enumName(me.personType, PERSON_TYPES)].filter(Boolean).join(" · ");
+
+  const rate = me.attendanceRate;
+  const cls = rate >= 75 ? "rate-ok" : rate >= 50 ? "rate-warn" : "rate-bad";
+  const stats = [
+    [`<span class="${cls}">${rate}%</span>`, `Attendance (${me.studyDays} study days)`],
+    [me.daysPresent, "Days on campus"],
+    [me.entries, "Check-ins"],
+    [me.denied, "Entries refused"],
+    [me.lastSeen ? fmtTime(me.lastSeen) : "—", "Last seen"],
+  ];
+  $("meStats").innerHTML = stats.map(([n, l]) => `<div class="stat"><div class="n">${n}</div><div class="l">${esc(l)}</div></div>`).join("");
+
+  // Calendar: weeks start on Sunday (AASTMT week is Sunday–Thursday).
+  meCalendar = me.calendar;
+  const today = todayCairo();
+  const firstDow = new Date(me.calendar[0].date + "T12:00:00Z").getUTCDay();
+  const head = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => `<div class="dow">${d}</div>`).join("");
+  const blanks = "<div></div>".repeat(firstDow);
+  const cells = me.calendar.map((c, i) => {
+    const state = c.present ? "present" : c.weekend ? "weekend" : c.date === today ? "" : "absent";
+    return `<button type="button" class="day ${state} ${c.date === today ? "today" : ""}" data-i="${i}" title="${esc(fmtDay(c.date))}">${+c.date.slice(8)}</button>`;
+  }).join("");
+  $("meCal").innerHTML = head + blanks + cells;
+  $("meDayInfo").textContent = "Tap a day to see your times.";
+
+  $("meTable").innerHTML = me.recent.length
+    ? `<tr><th>Time</th><th>Where</th><th>Result</th></tr>` + me.recent.map((a) => {
+        const r = enumName(a.result, RESULTS);
+        const label = r === "Recognized" ? "Allowed" : r === "Denied" ? "Refused" : r;
+        return `<tr><td>${fmtTime(a.timestamp)}</td><td>${esc(a.cameraName)} <span class="muted">${esc(a.location)}</span></td>
+          <td><span class="badge b-${esc(r)}">${esc(label)}</span></td></tr>`;
+      }).join("")
+    : `<tr><td class="muted">No activity in this period.</td></tr>`;
+}
+$("meDays").onchange = () => load();
+$("meCal").addEventListener("click", (e) => {
+  const c = meCalendar[e.target.dataset?.i];
+  if (!c) return;
+  let text = fmtDay(c.date) + ": ";
+  if (c.present) text += `on campus · first check-in ${fmtClock(c.firstIn)}, last seen ${fmtClock(c.lastSeen)} · ${c.entries} check-in${c.entries === 1 ? "" : "s"}`;
+  else text += c.weekend ? "weekend" : c.date === todayCairo() ? "not checked in yet today" : "absent";
+  if (c.denied) text += ` · ${c.denied} refused`;
+  $("meDayInfo").textContent = text;
+});
 
 async function loadOverview() {
   const [people, today, alertCount] = await Promise.all([

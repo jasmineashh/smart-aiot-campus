@@ -5,6 +5,7 @@ using Campus.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace Campus.Api.Controllers;
 
@@ -225,6 +226,121 @@ public class AttendanceController : ControllerBase
             .ToListAsync();
 
         return Ok(logs);
+    }
+
+    // GET api/attendance/me?days=30
+    // Any signed-in user sees ONLY their own records. The person is found
+    // from the login session (UniversityId); no person id is accepted, so
+    // nobody can read someone else's attendance.
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<ActionResult<MyAttendanceDto>> GetMine(
+        [FromQuery] int days = 30)
+    {
+        days = Math.Clamp(days, 1, 180);
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var universityId = await _db.Users
+            .Where(u => u.Id == userId && u.IsActive)
+            .Select(u => u.UniversityId)
+            .SingleOrDefaultAsync();
+
+        if (string.IsNullOrWhiteSpace(universityId))
+            return Unauthorized();
+
+        var person = await _db.Persons
+            .AsNoTracking()
+            .SingleOrDefaultAsync(p => p.UniversityId == universityId);
+
+        if (person is null)
+            return Ok(new MyAttendanceDto { Linked = false, Days = days });
+
+        var todayLocal = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, CampusTimeZone));
+        var firstDay = todayLocal.AddDays(-(days - 1));
+        var startUtc = TimeZoneInfo.ConvertTimeToUtc(
+            firstDay.ToDateTime(TimeOnly.MinValue), CampusTimeZone);
+
+        var logs = await _db.AttendanceLogs
+            .AsNoTracking()
+            .Where(a => a.PersonId == person.Id && a.Timestamp >= startUtc)
+            .OrderByDescending(a => a.Timestamp)
+            .Select(a => new
+            {
+                a.Timestamp,
+                a.Result,
+                CameraName = a.Camera.Name,
+                a.Camera.Location
+            })
+            .ToListAsync();
+
+        DateOnly LocalDay(DateTime utc) => DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.SpecifyKind(utc, DateTimeKind.Utc), CampusTimeZone));
+
+        var byDay = logs
+            .GroupBy(l => LocalDay(l.Timestamp))
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var calendar = new List<MyAttendanceDayDto>();
+        int studyDays = 0, daysPresent = 0;
+
+        for (var d = firstDay; d <= todayLocal; d = d.AddDays(1))
+        {
+            // AASTMT week: Sunday–Thursday. Friday and Saturday are the weekend.
+            bool weekend = d.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday;
+            byDay.TryGetValue(d, out var dayLogs);
+            var allowed = dayLogs?
+                .Where(l => l.Result == RecognitionResult.Recognized)
+                .ToList() ?? new();
+
+            bool present = allowed.Count > 0;
+            if (!weekend) studyDays++;
+            if (present) daysPresent++;
+
+            calendar.Add(new MyAttendanceDayDto
+            {
+                Date = d,
+                Weekend = weekend,
+                Present = present,
+                FirstIn = present ? allowed.Min(l => l.Timestamp) : null,
+                LastSeen = present ? allowed.Max(l => l.Timestamp) : null,
+                Entries = allowed.Count,
+                Denied = dayLogs?.Count(l => l.Result == RecognitionResult.Denied) ?? 0
+            });
+        }
+
+        // Days present on study days only, so weekend visits don't push it over 100%.
+        int presentOnStudyDays = calendar.Count(c => c.Present && !c.Weekend);
+
+        return Ok(new MyAttendanceDto
+        {
+            Linked = true,
+            FullName = person.FullName,
+            UniversityId = person.UniversityId,
+            Department = person.Department,
+            PersonType = person.Type,
+            Days = days,
+            StudyDays = studyDays,
+            DaysPresent = daysPresent,
+            AttendanceRate = studyDays == 0
+                ? 0
+                : Math.Round(100.0 * presentOnStudyDays / studyDays, 1),
+            Entries = logs.Count(l => l.Result == RecognitionResult.Recognized),
+            Denied = logs.Count(l => l.Result == RecognitionResult.Denied),
+            LastSeen = logs
+                .Where(l => l.Result == RecognitionResult.Recognized)
+                .Select(l => (DateTime?)l.Timestamp)
+                .FirstOrDefault(),
+            Calendar = calendar,
+            Recent = logs.Take(50).Select(l => new MyAttendanceEventDto
+            {
+                Timestamp = l.Timestamp,
+                CameraName = l.CameraName,
+                Location = l.Location,
+                Result = l.Result
+            }).ToList()
+        });
     }
 
     // ---------- helpers ----------
