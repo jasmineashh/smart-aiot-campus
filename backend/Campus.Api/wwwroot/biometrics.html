@@ -128,6 +128,26 @@
   .facelist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; list-style: none; }
   .facelist { padding: 0; margin: 6px 0 0; }
   .linkbtn { border: 0; background: none; color: var(--bad); cursor: pointer; font: inherit; font-size: 13px; }
+  /* Reports */
+  .rep-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+  @media (max-width: 860px) { .rep-grid { grid-template-columns: 1fr; } }
+  .chart-note { color: var(--muted); font-size: 13px; margin: -4px 0 10px; }
+  .vchart { width: 100%; height: auto; display: block; overflow: visible; }
+  .vchart .grid line { stroke: var(--line); stroke-width: 1; }
+  .vchart text { fill: var(--muted); font-size: 11px; }
+  .vchart .bar { fill: var(--accent); }
+  .vchart .bar.weekend { fill: var(--idle); }
+  .vchart .hit { fill: transparent; cursor: default; }
+  .vchart .hit:hover + .bar, .vchart .bar.hover { opacity: .75; }
+  .hbars { display: flex; flex-direction: column; gap: 8px; }
+  .hrow { display: grid; grid-template-columns: minmax(110px, 38%) minmax(0, 1fr) 54px; gap: 10px; align-items: center; font-size: 14px; }
+  .hrow .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hrow .lbl small { color: var(--muted); display: block; font-size: 12px; line-height: 1.2; }
+  .hrow .track { height: 14px; background: var(--bg); border-radius: 4px; }
+  .hrow .fill { height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .hrow .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .tip { position: fixed; pointer-events: none; z-index: 10; background: var(--ink); color: var(--panel); font-size: 12px; padding: 6px 9px; border-radius: 8px; white-space: nowrap; }
+  .quick button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 7px 10px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -142,6 +162,7 @@
 <nav id="nav" class="hidden"></nav>
 <main class="hidden" id="dashboard">
   <div id="error" class="err hidden"></div>
+  <div id="tip" class="tip hidden" role="tooltip"></div>
 
   <section id="tab-me" class="hidden">
     <div class="card">
@@ -173,6 +194,41 @@
           <h2>Recent activity</h2>
           <div class="tablewrap" style="max-height: 460px; overflow-y: auto;"><table id="meTable"></table></div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-reports" class="hidden">
+    <div class="card">
+      <div class="filters" style="margin:0; align-items:center">
+        <label class="muted">From <input type="date" id="rFrom"></label>
+        <label class="muted">To <input type="date" id="rTo"></label>
+        <span class="quick"><button data-days="7">7 days</button> <button data-days="30">30 days</button> <button data-days="90">90 days</button></span>
+        <button class="btn" id="rGo">Apply</button>
+        <a class="btn secondary" id="rCsv" href="#" style="text-decoration:none">⬇ Download CSV</a>
+      </div>
+    </div>
+    <div class="stats" id="rStats"></div>
+    <div class="rep-grid">
+      <div class="card">
+        <h2>Check-ins by hour of day</h2>
+        <p class="chart-note">Allowed entries, Cairo time</p>
+        <div id="rHour"></div>
+      </div>
+      <div class="card">
+        <h2>People on campus per day</h2>
+        <p class="chart-note">Different people allowed in · grey bars are Fri / Sat</p>
+        <div id="rDay"></div>
+      </div>
+      <div class="card">
+        <h2>Busiest gates and rooms</h2>
+        <p class="chart-note">All camera events (allowed, refused, unknown, spoof)</p>
+        <div id="rCam" class="hbars"></div>
+      </div>
+      <div class="card">
+        <h2>Attendance by department</h2>
+        <p class="chart-note" id="rDeptNote">Average share of study days present</p>
+        <div id="rDept" class="hbars"></div>
       </div>
     </div>
   </section>
@@ -322,8 +378,8 @@ const PERSON_TYPES = ["Student", "Staff", "Visitor"];
 const RESULTS = ["Recognized", "Unknown", "Spoof", "Denied"];
 const ALERT_TYPES = ["UnknownFace", "SpoofAttempt", "AccessDenied", "ExpiredVisitor"];
 const ALERT_LABEL = { UnknownFace: "Unknown face", SpoofAttempt: "Spoof attempt", AccessDenied: "Access denied", ExpiredVisitor: "Expired visitor" };
-const TABS = { admin: ["overview", "live", "map", "attendance", "people", "vehicles", "alerts", "cameras"], student: ["me", "map"] };
-const TAB_LABEL = { me: "My attendance", overview: "Overview", live: "Live", map: "Building map", attendance: "Attendance", people: "People", vehicles: "Vehicles", alerts: "Alerts", cameras: "Cameras" };
+const TABS = { admin: ["overview", "live", "reports", "map", "attendance", "people", "vehicles", "alerts", "cameras"], student: ["me", "map"] };
+const TAB_LABEL = { me: "My attendance", reports: "Reports", overview: "Overview", live: "Live", map: "Building map", attendance: "Attendance", people: "People", vehicles: "Vehicles", alerts: "Alerts", cameras: "Cameras" };
 
 let role = null, tab = null, floor = 3, cameras = [], roomStats = {}, highlighted = null;
 
@@ -391,6 +447,7 @@ async function load() {
     if (!role) return;
     if (tab === "me") await loadMine();
     if (tab === "overview") await loadOverview();
+    if (tab === "reports") await loadReports();
     if (tab === "map") await loadMap();
     if (tab === "attendance") await loadAttendance();
     if (tab === "people") await loadPeople();
@@ -463,6 +520,102 @@ $("meCal").addEventListener("click", (e) => {
   else text += c.weekend ? "weekend" : c.date === todayCairo() ? "not checked in yet today" : "absent";
   if (c.denied) text += ` · ${c.denied} refused`;
   $("meDayInfo").textContent = text;
+});
+
+// ---------- reports (admin) ----------
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const shortDay = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const niceMax = (m) => { if (m <= 5) return 5; const p = 10 ** Math.floor(Math.log10(m)); return Math.ceil(m / p * 2) / 2 * p; };
+
+function setRange(days) {
+  $("rTo").value = todayCairo();
+  $("rFrom").value = addDays($("rTo").value, -(days - 1));
+}
+
+// Vertical bar chart (one series). bars: [{label, value, tip, cls}]
+function vchart(bars, tickEvery = 1) {
+  const W = 560, H = 220, L = 34, R = 6, T = 10, B = 26;
+  const max = niceMax(Math.max(1, ...bars.map((b) => b.value)));
+  const step = (W - L - R) / bars.length, bw = Math.max(2, step - 2);   // 2px gap between bars
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  const ticks = [0, max / 2, max];
+  let svg = `<svg class="vchart" viewBox="0 0 ${W} ${H}" role="img"><g class="grid">`;
+  ticks.forEach((t) => { svg += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${Math.round(t)}</text>`; });
+  svg += `</g>`;
+  bars.forEach((b, i) => {
+    const x = L + i * step + 1, h = Math.max(0, y(0) - y(b.value)), r = Math.min(4, bw / 2, h);
+    // Rounded top (4px), flat bottom anchored to the baseline.
+    const path = h <= 0 ? "" : `M${x},${y(0)} V${y(b.value) + r} Q${x},${y(b.value)} ${x + r},${y(b.value)} H${x + bw - r} Q${x + bw},${y(b.value)} ${x + bw},${y(b.value) + r} V${y(0)} Z`;
+    svg += `<rect class="hit" x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" data-tip="${esc(b.tip)}" data-bar="${i}"/>`;
+    if (path) svg += `<path class="bar ${b.cls || ""}" data-i="${i}" d="${path}"/>`;
+    if (i % tickEvery === 0) svg += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(b.label)}</text>`;
+  });
+  return svg + `</svg>`;
+}
+
+// Horizontal bars with the value at the end. rows: [{label, sub, value, display, tip}]
+function hbars(rows, max) {
+  if (!rows.length) return `<p class="muted">No data in this period.</p>`;
+  max = max || Math.max(1, ...rows.map((r) => r.value));
+  return rows.map((r) => `<div class="hrow" data-tip="${esc(r.tip)}">
+      <div class="lbl" title="${esc(r.label)}">${esc(r.label)} ${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</div>
+      <div class="track"><div class="fill" style="width:${(100 * r.value / max).toFixed(1)}%"></div></div>
+      <div class="val">${esc(r.display ?? r.value)}</div></div>`).join("");
+}
+
+async function loadReports() {
+  if (!$("rFrom").value) setRange(30);
+  const q = new URLSearchParams({ from: $("rFrom").value, to: $("rTo").value });
+  $("rCsv").href = "/api/attendance/export?" + q;
+  const r = await get("/api/attendance/report?" + q);
+
+  const stats = [
+    [r.uniquePeople, "People on campus"], [r.entries, "Check-ins"], [r.refused, "Entries refused"],
+    [r.unknown, "Unknown faces"], [r.spoof, "Spoof attempts"], [r.studyDays, "Study days"],
+  ];
+  $("rStats").innerHTML = stats.map(([n, l]) => `<div class="stat"><div class="n">${esc(n)}</div><div class="l">${l}</div></div>`).join("");
+
+  $("rHour").innerHTML = vchart(r.byHour.map((v, h) => ({
+    label: String(h).padStart(2, "0"), value: v,
+    tip: `${String(h).padStart(2, "0")}:00–${String(h).padStart(2, "0")}:59 · ${v} check-in${v === 1 ? "" : "s"}`,
+  })), 3);
+
+  const days = r.byDay;
+  $("rDay").innerHTML = vchart(days.map((d) => ({
+    label: shortDay(d.date), value: d.peoplePresent, cls: d.weekend ? "weekend" : "",
+    tip: `${fmtDay(d.date)} · ${d.peoplePresent} ${d.peoplePresent === 1 ? "person" : "people"}${d.refused ? ` · ${d.refused} refused` : ""}`,
+  })), Math.max(1, Math.ceil(days.length / 6)));
+
+  $("rCam").innerHTML = hbars(r.byCamera.slice(0, 8).map((c) => {
+    const total = c.entries + c.refused + c.unknown + c.spoof;
+    return { label: c.cameraName, sub: c.location, value: total,
+      tip: `${c.cameraName} · ${c.entries} allowed · ${c.refused} refused · ${c.unknown} unknown · ${c.spoof} spoof` };
+  }));
+
+  $("rDeptNote").textContent = `Average share of the ${r.studyDays} study days (Sun–Thu) each person was present`;
+  $("rDept").innerHTML = hbars(r.byDepartment.map((d) => ({
+    label: d.department, sub: `${d.people} people`, value: d.attendanceRate, display: d.attendanceRate + "%",
+    tip: `${d.department} · ${d.people} people · ${d.attendanceRate}% average attendance`,
+  })), 100);
+}
+$("rGo").onclick = () => load();
+document.querySelector(".quick").addEventListener("click", (e) => {
+  const n = +e.target.dataset?.days; if (!n) return;
+  setRange(n); load();
+});
+$("rCsv").addEventListener("click", (e) => { if ($("rCsv").getAttribute("href") === "#") e.preventDefault(); });
+
+// One shared hover tooltip for every element with data-tip.
+document.addEventListener("mousemove", (e) => {
+  const el = e.target.closest?.("[data-tip]");
+  const tip = $("tip");
+  document.querySelectorAll(".vchart .bar.hover").forEach((b) => b.classList.remove("hover"));
+  if (!el || !el.dataset.tip) return tip.classList.add("hidden");
+  if (el.dataset.bar !== undefined) el.parentNode.querySelector(`.bar[data-i="${el.dataset.bar}"]`)?.classList.add("hover");
+  tip.textContent = el.dataset.tip;
+  tip.classList.remove("hidden");
+  const x = Math.min(e.clientX + 12, window.innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px";
 });
 
 async function loadOverview() {

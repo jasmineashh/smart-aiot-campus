@@ -83,3 +83,47 @@ public class MyAttendanceEventDto
     public string Location { get; set; } = string.Empty;
     public RecognitionResult Result { get; set; }
 }
+
+// Admin "Reports" tab
+public class AttendanceReportDto
+{
+    public DateOnly From { get; set; }
+    public DateOnly To { get; set; }
+    public int StudyDays { get; set; }
+    public int Events { get; set; }
+    public int Entries { get; set; }
+    public int Refused { get; set; }
+    public int Unknown { get; set; }
+    public int Spoof { get; set; }
+    public int UniquePeople { get; set; }
+    public int[] ByHour { get; set; } = new int[24];
+    public List<ReportDayDto> ByDay { get; set; } = new();
+    public List<ReportCameraDto> ByCamera { get; set; } = new();
+    public List<ReportDepartmentDto> ByDepartment { get; set; } = new();
+}
+
+public class ReportDayDto
+{
+    public DateOnly Date { get; set; }
+    public bool Weekend { get; set; }
+    public int PeoplePresent { get; set; }
+    public int Refused { get; set; }
+}
+
+public class ReportCameraDto
+{
+    public int CameraId { get; set; }
+    public string CameraName { get; set; } = string.Empty;
+    public string Location { get; set; } = string.Empty;
+    public int Entries { get; set; }
+    public int Refused { get; set; }
+    public int Unknown { get; set; }
+    public int Spoof { get; set; }
+}
+
+public class ReportDepartmentDto
+{
+    public string Department { get; set; } = string.Empty;
+    public int People { get; set; }
+    public double AttendanceRate { get; set; }   // average % of study days present
+}

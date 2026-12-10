@@ -343,6 +343,220 @@ public class AttendanceController : ControllerBase
         });
     }
 
+    // GET api/attendance/report?from=2026-11-01&to=2026-11-30
+    // Admin dashboard reports: totals, entries per hour, busiest
+    // cameras, daily trend and attendance per department.
+    [Authorize(Roles = "Admin")]
+    [HttpGet("report")]
+    public async Task<ActionResult<AttendanceReportDto>> Report(
+        [FromQuery] DateOnly? from,
+        [FromQuery] DateOnly? to)
+    {
+        if (!TryRange(from, to, out var first, out var last, out var error))
+            return BadRequest(new { message = error });
+
+        var (startUtc, endUtc) = UtcBounds(first, last);
+
+        var logs = await _db.AttendanceLogs
+            .AsNoTracking()
+            .Where(a => a.Timestamp >= startUtc && a.Timestamp < endUtc)
+            .Select(a => new
+            {
+                a.Timestamp,
+                a.Result,
+                a.PersonId,
+                a.CameraId,
+                CameraName = a.Camera.Name,
+                a.Camera.Location
+            })
+            .ToListAsync();
+
+        var local = logs.Select(l => new
+        {
+            l.Result, l.PersonId, l.CameraId, l.CameraName, l.Location,
+            Time = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.SpecifyKind(l.Timestamp, DateTimeKind.Utc), CampusTimeZone)
+        }).ToList();
+
+        var recognized = local.Where(l => l.Result == RecognitionResult.Recognized).ToList();
+
+        // Entries per hour of day (allowed check-ins only).
+        var byHour = new int[24];
+        foreach (var l in recognized) byHour[l.Time.Hour]++;
+
+        // Daily trend.
+        var byDay = new List<ReportDayDto>();
+        for (var d = first; d <= last; d = d.AddDays(1))
+        {
+            var day = local.Where(l => DateOnly.FromDateTime(l.Time) == d).ToList();
+            byDay.Add(new ReportDayDto
+            {
+                Date = d,
+                Weekend = d.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday,
+                PeoplePresent = day
+                    .Where(l => l.Result == RecognitionResult.Recognized && l.PersonId != null)
+                    .Select(l => l.PersonId).Distinct().Count(),
+                Refused = day.Count(l => l.Result == RecognitionResult.Denied)
+            });
+        }
+
+        // Busiest cameras / locations.
+        var byCamera = local
+            .GroupBy(l => new { l.CameraId, l.CameraName, l.Location })
+            .Select(g => new ReportCameraDto
+            {
+                CameraId = g.Key.CameraId,
+                CameraName = g.Key.CameraName,
+                Location = g.Key.Location,
+                Entries = g.Count(l => l.Result == RecognitionResult.Recognized),
+                Refused = g.Count(l => l.Result == RecognitionResult.Denied),
+                Unknown = g.Count(l => l.Result == RecognitionResult.Unknown),
+                Spoof = g.Count(l => l.Result == RecognitionResult.Spoof)
+            })
+            .OrderByDescending(c => c.Entries + c.Refused + c.Unknown + c.Spoof)
+            .ToList();
+
+        // Attendance per department: average share of study days
+        // (Sunday–Thursday) each active student/staff member was on campus.
+        var studyDays = byDay.Where(d => !d.Weekend).Select(d => d.Date).ToHashSet();
+
+        var people = await _db.Persons
+            .AsNoTracking()
+            .Where(p => p.IsActive && p.Type != PersonType.Visitor)
+            .Select(p => new { p.Id, p.Department })
+            .ToListAsync();
+
+        var presentDays = recognized
+            .Where(l => l.PersonId != null && studyDays.Contains(DateOnly.FromDateTime(l.Time)))
+            .GroupBy(l => l.PersonId!.Value)
+            .ToDictionary(g => g.Key, g => g.Select(l => DateOnly.FromDateTime(l.Time)).Distinct().Count());
+
+        var byDepartment = people
+            .GroupBy(p => string.IsNullOrWhiteSpace(p.Department) ? "No department" : p.Department!)
+            .Select(g => new ReportDepartmentDto
+            {
+                Department = g.Key,
+                People = g.Count(),
+                AttendanceRate = studyDays.Count == 0
+                    ? 0
+                    : Math.Round(g.Average(p =>
+                        100.0 * presentDays.GetValueOrDefault(p.Id) / studyDays.Count), 1)
+            })
+            .OrderByDescending(d => d.AttendanceRate)
+            .ToList();
+
+        return Ok(new AttendanceReportDto
+        {
+            From = first,
+            To = last,
+            StudyDays = studyDays.Count,
+            Events = local.Count,
+            Entries = recognized.Count,
+            Refused = local.Count(l => l.Result == RecognitionResult.Denied),
+            Unknown = local.Count(l => l.Result == RecognitionResult.Unknown),
+            Spoof = local.Count(l => l.Result == RecognitionResult.Spoof),
+            UniquePeople = recognized.Where(l => l.PersonId != null)
+                .Select(l => l.PersonId).Distinct().Count(),
+            ByHour = byHour,
+            ByDay = byDay,
+            ByCamera = byCamera,
+            ByDepartment = byDepartment
+        });
+    }
+
+    // GET api/attendance/export?from=2026-11-01&to=2026-11-30
+    // Every event in the period as a CSV file (opens in Excel).
+    [Authorize(Roles = "Admin")]
+    [HttpGet("export")]
+    public async Task<IActionResult> Export(
+        [FromQuery] DateOnly? from,
+        [FromQuery] DateOnly? to)
+    {
+        if (!TryRange(from, to, out var first, out var last, out var error))
+            return BadRequest(new { message = error });
+
+        var (startUtc, endUtc) = UtcBounds(first, last);
+
+        var rows = await _db.AttendanceLogs
+            .AsNoTracking()
+            .Where(a => a.Timestamp >= startUtc && a.Timestamp < endUtc)
+            .OrderBy(a => a.Timestamp)
+            .Select(a => new
+            {
+                a.Timestamp,
+                PersonName = a.Person != null ? a.Person.FullName : null,
+                UniversityId = a.Person != null ? a.Person.UniversityId : null,
+                PersonType = a.Person != null ? (PersonType?)a.Person.Type : null,
+                Department = a.Person != null ? a.Person.Department : null,
+                CameraName = a.Camera.Name,
+                a.Camera.Location,
+                a.Result,
+                a.Confidence
+            })
+            .ToListAsync();
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("Time (Cairo),Person,University ID,Type,Department,Camera,Location,Result,Confidence");
+
+        foreach (var r in rows)
+        {
+            var time = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.SpecifyKind(r.Timestamp, DateTimeKind.Utc), CampusTimeZone);
+
+            sb.AppendLine(string.Join(",",
+                Csv(time.ToString("yyyy-MM-dd HH:mm:ss")),
+                Csv(r.PersonName ?? "Unknown"),
+                Csv(r.UniversityId),
+                Csv(r.PersonType?.ToString()),
+                Csv(r.Department),
+                Csv(r.CameraName),
+                Csv(r.Location),
+                Csv(r.Result == RecognitionResult.Recognized ? "Allowed"
+                    : r.Result == RecognitionResult.Denied ? "Refused"
+                    : r.Result.ToString()),
+                Csv(Math.Round(r.Confidence * 100).ToString("0") + "%")));
+        }
+
+        // UTF-8 with BOM so Excel shows Arabic names correctly.
+        var bytes = System.Text.Encoding.UTF8.GetPreamble()
+            .Concat(System.Text.Encoding.UTF8.GetBytes(sb.ToString()))
+            .ToArray();
+
+        return File(bytes, "text/csv; charset=utf-8",
+            $"attendance_{first:yyyy-MM-dd}_to_{last:yyyy-MM-dd}.csv");
+    }
+
+    private const int MaxReportDays = 92;
+
+    private bool TryRange(DateOnly? from, DateOnly? to,
+        out DateOnly first, out DateOnly last, out string? error)
+    {
+        var today = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, CampusTimeZone));
+        last = to ?? today;
+        first = from ?? last.AddDays(-29);
+        error = null;
+
+        if (first > last)
+            error = "'from' must be on or before 'to'.";
+        else if (last.DayNumber - first.DayNumber + 1 > MaxReportDays)
+            error = $"Choose at most {MaxReportDays} days.";
+
+        return error is null;
+    }
+
+    private static (DateTime startUtc, DateTime endUtc) UtcBounds(DateOnly first, DateOnly last) => (
+        TimeZoneInfo.ConvertTimeToUtc(first.ToDateTime(TimeOnly.MinValue), CampusTimeZone),
+        TimeZoneInfo.ConvertTimeToUtc(last.AddDays(1).ToDateTime(TimeOnly.MinValue), CampusTimeZone));
+
+    // Quote a CSV value, and stop Excel treating it as a formula.
+    private static string Csv(string? value)
+    {
+        var v = value ?? "";
+        if (v.Length > 0 && "=+-@\t\r".Contains(v[0])) v = "'" + v;
+        return "\"" + v.Replace("\"", "\"\"") + "\"";
+    }
+
     // ---------- helpers ----------
 
     private async Task<AttendanceLog?> FindRecentLog(
