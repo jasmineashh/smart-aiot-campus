@@ -1,0 +1,138 @@
+{
+  "experiment": "CD001_recognition_v1",
+  "split": "validation",
+  "samples": 187,
+  "ground_truth_characters": 1208,
+  "iou": 0.5,
+  "image_size": 640,
+  "device": "0",
+  "model_sha256": "efd39c8ff5c8e7fdc893af50fd581b654b8c54b09788804b97aeeb8d763c5d3a",
+  "threshold_results": [
+    {
+      "threshold": 0.1,
+      "samples": 187,
+      "correct_plates": 161,
+      "exact_match_accuracy": 0.8609625668449198,
+      "cer": 0.026490066225165563,
+      "letter_cer": 0.030360531309297913,
+      "digit_cer": 0.023494860499265784,
+      "valid_format_rate": 0.93048128342246,
+      "empty_predictions": 0,
+      "unsupported_zero_predictions": 0
+    },
+    {
+      "threshold": 0.2,
+      "samples": 187,
+      "correct_plates": 164,
+      "exact_match_accuracy": 0.8770053475935828,
+      "cer": 0.024834437086092714,
+      "letter_cer": 0.028462998102466792,
+      "digit_cer": 0.022026431718061675,
+      "valid_format_rate": 0.9358288770053476,
+      "empty_predictions": 0,
+      "unsupported_zero_predictions": 0
+    },
+    {
+      "threshold": 0.25,
+      "samples": 187,
+      "correct_plates": 164,
+      "exact_match_accuracy": 0.8770053475935828,
+      "cer": 0.024006622516556293,
+      "letter_cer": 0.028462998102466792,
+      "digit_cer": 0.020558002936857563,
+      "valid_format_rate": 0.9358288770053476,
+      "empty_predictions": 0,
+      "unsupported_zero_predictions": 0
+    },
+    {
+      "threshold": 0.3,
+      "samples": 187,
+      "correct_plates": 165,
+      "exact_match_accuracy": 0.8823529411764706,
+      "cer": 0.020695364238410598,
+      "letter_cer": 0.026565464895635674,
+      "digit_cer": 0.016152716593245228,
+      "valid_format_rate": 0.9411764705882353,
+      "empty_predictions": 0,
+      "unsupported_zero_predictions": 0
+    },
+    {
+      "threshold": 0.4,
+      "samples": 187,
+      "correct_plates": 166,
+      "exact_match_accuracy": 0.8877005347593583,
+      "cer": 0.018211920529801324,
+      "letter_cer": 0.024667931688804556,
+      "digit_cer": 0.013215859030837005,
+      "valid_format_rate": 0.9518716577540107,
+      "empty_predictions": 0,
+      "unsupported_zero_predictions": 0
+    },
+    {
+      "threshold": 0.5,
+      "samples": 187,
+      "correct_plates": 171,
+      "exact_match_accuracy": 0.9144385026737968,
+      "cer": 0.014072847682119206,
+      "letter_cer": 0.017077798861480076,
+      "digit_cer": 0.011747430249632892,
+      "valid_format_rate": 0.9786096256684492,
+      "empty_predictions": 0,
+      "unsupported_zero_predictions": 0
+    },
+    {
+      "threshold": 0.6,
+      "samples": 187,
+      "correct_plates": 173,
+      "exact_match_accuracy": 0.9251336898395722,
+      "cer": 0.013245033112582781,
+      "letter_cer": 0.018975332068311195,
+      "digit_cer": 0.00881057268722467,
+      "valid_format_rate": 0.9893048128342246,
+      "empty_predictions": 0,
+      "unsupported_zero_predictions": 0
+    },
+    {
+      "threshold": 0.717,
+      "samples": 187,
+      "correct_plates": 172,
+      "exact_match_accuracy": 0.9197860962566845,
+      "cer": 0.014072847682119206,
+      "letter_cer": 0.020872865275142316,
+      "digit_cer": 0.00881057268722467,
+      "valid_format_rate": 0.983957219251337,
+      "empty_predictions": 0,
+      "unsupported_zero_predictions": 0
+    },
+    {
+      "threshold": 0.8,
+      "samples": 187,
+      "correct_plates": 156,
+      "exact_match_accuracy": 0.8342245989304813,
+      "cer": 0.033112582781456956,
+      "letter_cer": 0.04554079696394687,
+      "digit_cer": 0.023494860499265784,
+      "valid_format_rate": 0.9358288770053476,
+      "empty_predictions": 0,
+      "unsupported_zero_predictions": 0
+    }
+  ],
+  "selected_configuration": {
+    "threshold": 0.6,
+    "samples": 187,
+    "correct_plates": 173,
+    "exact_match_accuracy": 0.9251336898395722,
+    "cer": 0.013245033112582781,
+    "letter_cer": 0.018975332068311195,
+    "digit_cer": 0.00881057268722467,
+    "valid_format_rate": 0.9893048128342246,
+    "empty_predictions": 0,
+    "unsupported_zero_predictions": 0
+  },
+  "shared_low_threshold_latency_ms": {
+    "mean": 50.97884917122039,
+    "median": 42.76161699999648
+  },
+  "threshold_selection": "Highest exact match, then lowest CER, then higher confidence threshold.",
+  "test_evaluated": false
+}

@@ -1,0 +1,27 @@
+{
+  "experiment": "PD001",
+  "architecture": "YOLO11n",
+  "task": "Egyptian license plate detection",
+  "epochs_completed": 100,
+  "training_images": 1455,
+  "validation_images": 312,
+  "validation_objects": 321,
+  "training_duration_hours": 1.079,
+  "best_map50_95_epoch": 90,
+  "best_weights_validation": {
+    "precision": 0.984,
+    "recall": 0.988,
+    "map50": 0.993,
+    "map50_95": 0.912
+  },
+  "speed_ms_per_image": {
+    "preprocessing": 0.2,
+    "inference": 2.6,
+    "postprocessing": 5.9,
+    "total": 8.7
+  },
+  "gpu": "Tesla T4",
+  "model_sha256": "7a3c1d8cfb66a5bc386ca538edb1758096719f220d723d9bb8cd77be0800529f",
+  "model_size_bytes": 5465498,
+  "test_evaluated": false
+}

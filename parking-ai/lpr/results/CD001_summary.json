@@ -1,0 +1,35 @@
+{
+  "experiment": "CD001",
+  "architecture": "YOLO11n",
+  "task": "Egyptian plate character detection",
+  "epochs_completed": 86,
+  "best_checkpoint_epoch": 66,
+  "early_stopping": true,
+  "training_duration_hours": 0.399,
+  "training_images": 931,
+  "training_objects": 6015,
+  "validation_images": 187,
+  "validation_objects": 1208,
+  "defined_classes": 27,
+  "represented_classes": 26,
+  "unsupported_class_ids": [
+    17
+  ],
+  "best_weights_validation": {
+    "precision": 0.987,
+    "recall": 0.988,
+    "map50": 0.989,
+    "map50_95": 0.74
+  },
+  "speed_ms_per_image": {
+    "preprocessing": 0.2,
+    "inference": 2.3,
+    "postprocessing": 2.8,
+    "total": 5.3
+  },
+  "gpu": "Tesla T4",
+  "model_sha256": "efd39c8ff5c8e7fdc893af50fd581b654b8c54b09788804b97aeeb8d763c5d3a",
+  "model_size_bytes": 5474074,
+  "test_evaluated": false,
+  "metrics_source": "Final best.pt validation log"
+}

@@ -1,0 +1,32 @@
+{
+  "experiment": "CD001_local_cpu_v1",
+  "split": "val",
+  "manifest_sha256": "d455171af1c5a746bdc8c79d2db5006db309087c410061fed2c1465eb2dc0ad1",
+  "model_sha256": "efd39c8ff5c8e7fdc893af50fd581b654b8c54b09788804b97aeeb8d763c5d3a",
+  "threshold": 0.6,
+  "nms_iou": 0.5,
+  "image_size": 640,
+  "device": "cpu",
+  "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "torch_threads": 7,
+  "versions": {
+    "torch": "2.6.0+cpu",
+    "ultralytics": "8.3.228",
+    "opencv": "4.12.0",
+    "numpy": "2.2.6"
+  },
+  "latency_scope": "Image decoding, inference, filtering and reconstruction; synthetic warmup excluded",
+  "metrics": {
+    "samples": 187,
+    "exact_match_accuracy": 0.9251336898395722,
+    "cer": 0.013245033112582781,
+    "letter_cer": 0.018975332068311195,
+    "digit_cer": 0.00881057268722467,
+    "valid_format_rate": 0.9893048128342246,
+    "empty_predictions": 0,
+    "mean_latency_ms": 53.08794171127919,
+    "median_latency_ms": 49.73650000465568
+  },
+  "correct_plates": 173,
+  "test_evaluated": false
+}
