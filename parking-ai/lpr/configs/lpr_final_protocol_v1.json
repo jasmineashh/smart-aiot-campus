@@ -1,0 +1,40 @@
+{
+  "protocol_version": "1.0",
+  "selection_basis": "Training and validation only; no held-out tuning",
+  "engine_reference_commit": "1fa9213cd2fb5670416c5bb2b809f50d4ae27066",
+  "manifest_sha256": "d455171af1c5a746bdc8c79d2db5006db309087c410061fed2c1465eb2dc0ad1",
+  "model_sha256": {
+    "plate_detector_v1.pt": "7a3c1d8cfb66a5bc386ca538edb1758096719f220d723d9bb8cd77be0800529f",
+    "character_detector_v1.pt": "efd39c8ff5c8e7fdc893af50fd581b654b8c54b09788804b97aeeb8d763c5d3a"
+  },
+  "inference": {
+    "device": "cpu", "image_size": 640, "plate_confidence": 0.803,
+    "character_pre_nms_confidence": 0.10, "character_final_confidence": 0.60,
+    "nms_iou": 0.50, "crop_padding_fraction": 0.03,
+    "plate_max_det": 20, "character_max_det": 30,
+    "authorization_enabled": false
+  },
+  "recognition": {
+    "class_order": "أبجدرسصطعفقلمنھوى٠١٢٣٤٥٦٧٨٩",
+    "unsupported_class_ids": [17],
+    "letter_order": "descending x center", "digit_order": "ascending x center",
+    "normalization": "Reuse canonical_parts and recognition_status from existing source",
+    "valid_letter_counts": [2,3], "valid_digit_counts": [3,4],
+    "yolo_exact": "Canonical parts match and Candidate status",
+    "easyocr_exact": "Actual returned normalized plate matches canonical ground truth",
+    "cer": "Sum Levenshtein edits on concatenated canonical parts divided by total ground truth characters; EasyOCR uses raw selected candidate",
+    "easyocr_variant": "existing_four_variant"
+  },
+  "held_out": {"split": "test", "vehicle_images": 312, "plate_objects": 322, "character_crop_images": 190, "character_objects": 1248},
+  "vehicle_evaluation": {
+    "matching_iou_minimum": 0.5,
+    "matching": "Deterministic one-to-one greedy descending IoU; ties by prediction and ground truth index; report detector and padded crop boxes separately",
+    "eligibility": "Exactly one annotated vehicle plate and one uniquely source-linked eligible crop in the same split; count multiple boxes first as exclusion",
+    "missed_plate": "Incorrect registration and empty prediction for CER",
+    "metrics": ["precision", "recall", "f1", "matched_iou", "eligible_coverage", "exact_match", "cer", "false_positives", "candidate_rate", "latency"],
+    "association_limitation": "Source-linked proxy, not independently verified registration identity"
+  },
+  "timing": "CPU, synthetic warmup excluded, decoding plus recognition pipeline, separate environment sessions, record actual package versions and torch thread counts; report mean median and p95 where available",
+  "integrity": "Verify manifest hash, per-image hashes, split inventory, class mapping, annotation object counts and cross-split group/source/hash disjointness before inference; manifest does not establish label byte integrity",
+  "reporting": "Report aggregate results and Wilson exact-match intervals; intervals are descriptive and assume independent samples, which may not hold. Keep individual predictions private. No model or threshold changes after test inspection. Document any defective run and preserve its outputs."
+}
