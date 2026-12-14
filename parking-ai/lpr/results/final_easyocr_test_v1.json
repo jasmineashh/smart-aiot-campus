@@ -1,0 +1,55 @@
+{
+  "experiment": "final_held_out_v1",
+  "engine": "easyocr",
+  "split": "test",
+  "test_evaluated": true,
+  "authorization_enabled": false,
+  "protocol_sha256": "020f2d747425a6b15f3bf4b985fe97ad4ba9b7a5b31de305768b9dc27846950e",
+  "manifest_sha256": "d455171af1c5a746bdc8c79d2db5006db309087c410061fed2c1465eb2dc0ad1",
+  "device": "cpu",
+  "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "torch_threads": 4,
+  "versions": {
+    "torch": "2.6.0+cpu",
+    "opencv": "4.12.0",
+    "numpy": "2.2.6",
+    "python": "3.11.9",
+    "recognition_package": "1.7.2"
+  },
+  "latency_scope": "Decode and recognition pipeline; synthetic warmup excluded; separate CPU sessions",
+  "limitations": [
+    "Source-linked identity is a proxy",
+    "Class 17 zero unsupported by trained YOLO",
+    "Manifest does not hash label bytes",
+    "Wilson intervals assume independent samples",
+    "Fixed threshold detection metrics are not mAP"
+  ],
+  "cropped_recognition": {
+    "samples": 190,
+    "exact_match_accuracy": 0.2894736842105263,
+    "cer": 0.3269230769230769,
+    "letter_cer": 0.40225563909774437,
+    "digit_cer": 0.33798882681564246,
+    "valid_format_rate": 0.6263157894736842,
+    "empty_predictions": 1,
+    "mean_latency_ms": 3813.599217365692,
+    "median_latency_ms": 3337.6978500164114,
+    "correct_plates": 55,
+    "wilson_95_exact_match": [
+      0.22966572359718762,
+      0.3576258677542733
+    ],
+    "p95_latency_ms": 6886.420700000599,
+    "statuses": {
+      "NeedsReview": 132,
+      "Candidate": 50,
+      "ConflictingCandidates": 8
+    }
+  },
+  "variant": "existing_four_variant",
+  "threshold": 0.7,
+  "model_sha256": {
+    "arabic.pth": "2a9afd42c374deb98aed0b53c9b77d75e1d00d4e0501f3b0276c54190c89b1a8",
+    "craft_mlt_25k.pth": "4a5efbfb48b4081100544e75e1e2b57f8de3d84f213004b14b85fd4b3748db17"
+  }
+}

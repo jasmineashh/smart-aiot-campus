@@ -1,0 +1,135 @@
+{
+  "experiment": "final_held_out_v1",
+  "engine": "yolo",
+  "split": "test",
+  "test_evaluated": true,
+  "authorization_enabled": false,
+  "protocol_sha256": "020f2d747425a6b15f3bf4b985fe97ad4ba9b7a5b31de305768b9dc27846950e",
+  "manifest_sha256": "d455171af1c5a746bdc8c79d2db5006db309087c410061fed2c1465eb2dc0ad1",
+  "device": "cpu",
+  "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "torch_threads": 4,
+  "versions": {
+    "torch": "2.6.0+cpu",
+    "opencv": "4.12.0",
+    "numpy": "2.2.6",
+    "python": "3.11.9",
+    "recognition_package": "8.3.228"
+  },
+  "latency_scope": "Decode and recognition pipeline; synthetic warmup excluded; separate CPU sessions",
+  "limitations": [
+    "Source-linked identity is a proxy",
+    "Class 17 zero unsupported by trained YOLO",
+    "Manifest does not hash label bytes",
+    "Wilson intervals assume independent samples",
+    "Fixed threshold detection metrics are not mAP"
+  ],
+  "model_sha256": {
+    "plate_detector_v1.pt": "7a3c1d8cfb66a5bc386ca538edb1758096719f220d723d9bb8cd77be0800529f",
+    "character_detector_v1.pt": "efd39c8ff5c8e7fdc893af50fd581b654b8c54b09788804b97aeeb8d763c5d3a"
+  },
+  "cropped_recognition": {
+    "samples": 190,
+    "exact_match_accuracy": 0.9052631578947369,
+    "cer": 0.019230769230769232,
+    "letter_cer": 0.016917293233082706,
+    "digit_cer": 0.02094972067039106,
+    "valid_format_rate": 0.9894736842105263,
+    "empty_predictions": 0,
+    "mean_latency_ms": 47.939234205803494,
+    "median_latency_ms": 45.30864997650497,
+    "correct_plates": 172,
+    "wilson_95_exact_match": [
+      0.8552307900783014,
+      0.9392328965701364
+    ],
+    "p95_latency_ms": 68.14460002351552,
+    "statuses": {
+      "Candidate": 188,
+      "InvalidFormat": 2
+    }
+  },
+  "detector_boxes": {
+    "tp": 314,
+    "fp": 1,
+    "fn": 8,
+    "precision": 0.9968253968253968,
+    "recall": 0.9751552795031055,
+    "f1": 0.9858712715855573,
+    "mean_matched_iou": 0.9136622435167265
+  },
+  "padded_boxes": {
+    "tp": 314,
+    "fp": 1,
+    "fn": 8,
+    "precision": 0.9968253968253968,
+    "recall": 0.9751552795031055,
+    "f1": 0.9858712715855573,
+    "mean_matched_iou": 0.8204358480574815
+  },
+  "vehicle_images": 312,
+  "predicted_plates": 315,
+  "gt_plates": 322,
+  "vehicle_cohort": {
+    "matched_candidates": 204,
+    "eligible": 181,
+    "excluded_no_unique_eligible_crop": 121,
+    "excluded_multiple_boxes": 10
+  },
+  "eligible_coverage": 0.5801282051282052,
+  "matched_eligible": 181,
+  "vehicle_recognition": {
+    "samples": 181,
+    "exact_match_accuracy": 0.9337016574585635,
+    "cer": 0.015966386554621848,
+    "letter_cer": 0.00984251968503937,
+    "digit_cer": 0.021994134897360705,
+    "valid_format_rate": 0.9834254143646409,
+    "empty_predictions": 0,
+    "mean_latency_ms": 118.92700331794994,
+    "median_latency_ms": 115.91230001067743,
+    "correct_plates": 169,
+    "wilson_95_exact_match": [
+      0.8877053774938178,
+      0.9616711693137802
+    ],
+    "p95_latency_ms": 148.2401000102982,
+    "statuses": {
+      "Candidate": 178,
+      "InvalidFormat": 3
+    }
+  },
+  "paired_crop_recognition": {
+    "samples": 181,
+    "exact_match_accuracy": 0.9171270718232044,
+    "cer": 0.01764705882352941,
+    "letter_cer": 0.011811023622047244,
+    "digit_cer": 0.021994134897360705,
+    "valid_format_rate": 0.988950276243094,
+    "empty_predictions": 0,
+    "mean_latency_ms": 47.90277071412941,
+    "median_latency_ms": 45.103499956894666,
+    "correct_plates": 166,
+    "wilson_95_exact_match": [
+      0.8677798905526314,
+      0.949136406058498
+    ],
+    "p95_latency_ms": 68.14460002351552,
+    "statuses": {
+      "Candidate": 179,
+      "InvalidFormat": 2
+    }
+  },
+  "candidate_rate": 0.6476190476190476,
+  "gt_candidate_coverage": 0.6335403726708074,
+  "all_vehicle_statuses": {
+    "Candidate": 204,
+    "InvalidFormat": 110,
+    "NoCharacters": 1
+  },
+  "vehicle_latency_ms": {
+    "mean": 119.6041570527506,
+    "median": 115.94440002227202,
+    "p95": 149.95300001464784
+  }
+}
