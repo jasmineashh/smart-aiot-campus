@@ -19,7 +19,7 @@ public sealed class ParkingAccessController(ParkingAccessWorkflow workflow, Park
     private ParkingCaptureDevice Authenticate(string deviceId)
     {
         if (!config.GetValue<bool>("ParkingAccess:Enabled"))
-            throw new AccessWorkflowException(404, "access_simulation_disabled");
+            throw new AccessWorkflowException(404, "parking_access_disabled");
         var remote = HttpContext.Connection.RemoteIpAddress;
         if (remote is null || !System.Net.IPAddress.IsLoopback(remote))
             throw new AccessWorkflowException(403, "local_only");

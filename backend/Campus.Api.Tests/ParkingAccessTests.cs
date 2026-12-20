@@ -98,88 +98,88 @@ public sealed class ParkingAccessTests
     [Fact]
     public async Task EntryExitRequiresAdminAndFreshPolicy()
     {
-        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         var result = await Stable(workflow,clock,policy,Entry,1);
         Assert.Equal("AwaitingReview", result.Status);
         Assert.False(result.GateActuationEnabled);
-        Assert.Equal(0, workflow.Snapshot().SimulatedInsideCount);
+        Assert.Equal(0, (await workflow.SnapshotAsync(default)).ActiveVisitCount);
         policy.Admin = false;
         Assert.Equal(401,(await Assert.ThrowsAsync<AccessWorkflowException>(() =>
             workflow.ReviewAsync(result.EventId!.Value,"admin",true,policy,default))).Status);
         policy.Admin = true;
         var entered = await workflow.ReviewAsync(result.EventId!.Value,"admin",true,policy,default);
-        Assert.Equal("SimulatedEntryConfirmed",entered.Status);
+        Assert.Equal("EntryConfirmed",entered.Status);
         Assert.False(entered.GateActuationEnabled);
-        Assert.Equal(1,workflow.Snapshot().SimulatedInsideCount);
+        Assert.Equal(1,(await workflow.SnapshotAsync(default)).ActiveVisitCount);
         Assert.Equal(409,(await Assert.ThrowsAsync<AccessWorkflowException>(() =>
             workflow.ReviewAsync(entered.Id,"admin",true,policy,default))).Status);
         var duplicate = await Stable(workflow,clock,policy,Entry,11);
         Assert.Equal("ReviewEntryExitConflict",duplicate.Status);
         var exit = await Stable(workflow,clock,policy,Exit,21);
         Assert.Equal("AwaitingReview",exit.Status);
-        Assert.Equal("SimulatedExitConfirmed",(await workflow.ReviewAsync(exit.EventId!.Value,"admin",true,policy,default)).Status);
-        Assert.Equal(0,workflow.Snapshot().SimulatedInsideCount);
+        Assert.Equal("ExitConfirmed",(await workflow.ReviewAsync(exit.EventId!.Value,"admin",true,policy,default)).Status);
+        Assert.Equal(0,(await workflow.SnapshotAsync(default)).ActiveVisitCount);
     }
 
     [Fact]
     public async Task ExitWithoutEntryRequiresReview()
     {
-        var clock = new Clock(); var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         Assert.Equal("ReviewEntryExitConflict",(await Stable(workflow,clock,new Policy(),Exit,1)).Status);
     }
 
     [Fact]
     public async Task PolicyRevocationBeforeConfirmationDenies()
     {
-        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         var result = await Stable(workflow,clock,policy,Entry,1);
         policy.Current = new("DeniedUnapproved");
         Assert.Equal("DeniedPolicyChanged",(await workflow.ReviewAsync(result.EventId!.Value,"admin",true,policy,default)).Status);
-        Assert.Equal(0,workflow.Snapshot().SimulatedInsideCount);
+        Assert.Equal(0,(await workflow.SnapshotAsync(default)).ActiveVisitCount);
     }
 
     [Fact]
     public async Task OwnershipChangeBeforeConfirmationDenies()
     {
-        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         var result = await Stable(workflow,clock,policy,Entry,1);
         policy.Current = new("Eligible",VehicleId,"different-owner");
         Assert.Equal("DeniedPolicyChanged",(await workflow.ReviewAsync(result.EventId!.Value,"admin",true,policy,default)).Status);
-        Assert.Equal(0,workflow.Snapshot().SimulatedInsideCount);
+        Assert.Equal(0,(await workflow.SnapshotAsync(default)).ActiveVisitCount);
     }
 
     [Fact]
     public async Task ExpiredEventCannotConfirm()
     {
-        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         var result = await Stable(workflow,clock,policy,Entry,1);
         clock.Advance(31);
         Assert.Equal(409,(await Assert.ThrowsAsync<AccessWorkflowException>(() =>
             workflow.ReviewAsync(result.EventId!.Value,"admin",true,policy,default))).Status);
-        Assert.Equal("ReviewExpired",workflow.Snapshot().Events.Single().Status);
+        Assert.Equal("ReviewExpired",(await workflow.SnapshotAsync(default)).Events.Single().Status);
     }
 
     [Fact]
     public async Task PolicyUnavailableDoesNotAuthorize()
     {
-        var clock = new Clock(); var policy = new Policy { Fail = true }; var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var policy = new Policy { Fail = true }; var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         Assert.Equal("ReviewPolicyUnavailable",(await Stable(workflow,clock,policy,Entry,1)).Status);
-        Assert.Equal(0,workflow.Snapshot().SimulatedInsideCount);
+        Assert.Equal(0,(await workflow.SnapshotAsync(default)).ActiveVisitCount);
     }
 
     [Fact]
     public async Task AdministratorRejectsWithoutChangingLedger()
     {
-        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         var result = await Stable(workflow,clock,policy,Entry,1);
         Assert.Equal("RejectedByAdministrator",(await workflow.ReviewAsync(result.EventId!.Value,"admin",false,policy,default)).Status);
-        Assert.Equal(0,workflow.Snapshot().SimulatedInsideCount);
+        Assert.Equal(0,(await workflow.SnapshotAsync(default)).ActiveVisitCount);
     }
 
     [Fact]
     public async Task RepeatedBytesAndSequenceRejected()
     {
-        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         var session = workflow.Open(Entry);
         await Send(workflow,clock,policy,Entry,session,1,1);
         Assert.Equal("replayed_frame",(await Assert.ThrowsAsync<AccessWorkflowException>(() =>
@@ -192,7 +192,7 @@ public sealed class ParkingAccessTests
     [Fact]
     public async Task SessionCannotCrossDeviceAndReplaysCrossSessions()
     {
-        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         var session = workflow.Open(Entry);
         Assert.Equal("invalid_or_expired_session",(await Assert.ThrowsAsync<AccessWorkflowException>(() =>
             Send(workflow,clock,policy,Exit,session,1,1))).Code);
@@ -206,7 +206,7 @@ public sealed class ParkingAccessTests
     [Fact]
     public async Task InterruptedEvidenceDoesNotAccumulate()
     {
-        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         var session = workflow.Open(Entry);
         await Send(workflow,clock,policy,Entry,session,1,1);
         Assert.Equal("NoPlate",(await Send(workflow,clock,policy,Entry,session,2,2,NoPlate)).Status);
@@ -220,7 +220,7 @@ public sealed class ParkingAccessTests
     [Fact]
     public async Task StaleResultAndMultiplePlatesReview()
     {
-        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         var session = workflow.Open(Entry);
         var r = await workflow.ObserveAsync(Entry,session.SessionId,1,[1],_ =>
         { clock.Advance(1.1); return Task.FromResult(Frame()); },policy,default);
@@ -232,7 +232,7 @@ public sealed class ParkingAccessTests
     [Fact]
     public async Task ConcurrentFrameRejectedAndFailureClosesSession()
     {
-        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock);
+        var clock = new Clock(); var policy = new Policy(); var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         var session = workflow.Open(Entry);
         var pending = new TaskCompletionSource<LprFrame>(TaskCreationOptions.RunContinuationsAsynchronously);
         var first = workflow.ObserveAsync(Entry,session.SessionId,1,[1],_ => pending.Task,policy,default);
@@ -257,7 +257,8 @@ public sealed class ParkingAccessTests
         using var client = new HttpClient();
         var context = new DefaultHttpContext();
         context.Connection.RemoteIpAddress = IPAddress.Loopback;
-        var workflow = new ParkingAccessWorkflow(new Clock());
+        var clock = new Clock();
+        var workflow = new ParkingAccessWorkflow(clock,new TestParkingAccessJournal(clock));
         var controller = new ParkingAccessController(workflow,new ParkingLprClient(client,config),new Policy(),config)
             { ControllerContext = new ControllerContext { HttpContext = context } };
         Assert.Equal(401,Assert.IsType<ObjectResult>(controller.Open("entry")).StatusCode);

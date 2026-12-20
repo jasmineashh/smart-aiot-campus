@@ -1,37 +1,35 @@
-# Step 293 — Secure access decision and simulated entry/exit workflow
-Baseline e3145e3e23db683bf7252d1c8ae5d119f6fae507. Step 292: 63 Python tests, 219 ASP.NET tests, real synthetic model API smoke 102.18 ms and real isolated ASP.NET route smoke passed. No physical camera evaluation yet.
+# Step 293 — Persistent parking access on PostgreSQL / Neon
 
-## Security boundary and API
+Replaces the intermediate in-memory journal with PostgreSQL. Existing LPR API, frozen models, normalized approved vehicle and active owner checks, parking zones and endpoint authentication remain unchanged. Production has no memory-journal fallback. The test double is confined to the test project.
 
-Disabled by default (ParkingAccess:Enabled=false). Local-only, no reverse proxy or deployment over network. Configure one distinct strong key per camera/gate identity:
-- ParkingAccess:Devices:<id>:Key (32–256 printable ASCII characters, distinct from each other and Step 292/service/biometric keys).
-- ParkingAccess:Devices:<id>:ZoneId (existing ParkingZone GUID, not fabricated).
-- ParkingAccess:Devices:<id>:Direction (Entry or Exit, provisioned server-side).
-- ParkingLpr:ServiceKey (previous Python API key).
-- Device IDs: 1–40 ASCII alphanumeric/hyphen characters. At most 32 devices.
-- Device cannot submit a plate, approval, user ID, zone, direction, confidence, timestamp or verification decision in request body. Configuration changes invalidate mismatched sessions. No cookie-based device access.
-- POST /api/parking/access/v1/devices/{deviceId}/sessions with X-Parking-Device-Key, no body. Returns sessionId, nextSequence=1, expiresAfterSeconds=60.
-- POST /api/parking/access/v1/devices/{deviceId}/sessions/{sessionId}/frames/{sequence} with same key, raw JPEG or PNG bytes (4 MiB max, exact Content-Length, no compression). Reuses the Step 292 trusted bounded LPR client, no changes to models.
-- Single active session per device; strictly incremental sequence, one in-flight observation, at most 300 sequence values. 60s session lifetime. After failed inference session closes; after stable terminal result start new session. Replayed or wrong-sequence frame resets evidence. Replay detection SHA256 of exact encoded bytes, across devices/sessions for 5 min, 8192-entry cap, fails closed at capacity.
-- Monotonic server receipt time (after bounded upload), three distinct observations, 0.1–1.0s inter-frame gap, detector box IoU >=0.30, same canonical registration. Reject slow inference (>1s), stale stable policy response (>3s from receipt), absent/ambiguous/invalid candidates and inconsistent spatial evidence. Candidate-only frame responses are insufficient.
-- Result: status, observations, eventId (only terminal stable decision creates event), gateActuationEnabled=false. Device response omits plate/owner information.
-- Exact-byte replay cache cannot establish liveness. Re-encoded or filmed printed plates, compromised device, replay after timeout/restart, untrusted network traffic and private key theft require additional controls. No automated authorization or actuation.
+## Additive database migration
 
-## Existing database policy (read-only)
-Read zone, vehicle and owner/role. Public active zones only for this prototype. Residential/Staff zones require explicit policy agreement (ReviewZonePolicy); biometrics AccessRules are not parking rules. Independent exact canonical plate matching, validate both stored normalization and display plate; both IsApproved and ApprovalStatus=Approved, active owner with Student/Professor/Staff role. Scan bounded catalog (max 5000 records) to detect conflicting legacy aliases; bigger catalog fails closed pending indexed data-quality migration. No new migrations, writes, schema changes or startup seeding in tests. No capacity inference or parking-space status updates.
+Versioned migration in Data/ParkingAccessSchema.cs; new PostgreSQL schema `parking_access`:
+- `schema_version`: migration v1.
+- `events`: durable access decisions, zone/direction/device, eligible vehicle GUID, timestamps, review status and reviewer. Pending canonical plate and owner ID are needed for revalidation, cleared on review/expiry. No raw image or owner name.
+- `visits`: persistent operator-confirmed entry and exit, linked to event IDs; unique partial index on one open visit per vehicle. Open-visit count is not a parking-space sensor reading.
+- `frame_receipts`: unique exact-frame SHA256 digests with five-minute expiry, removed on subsequent submissions; durable across process restarts.
 
-## Admin review and simulated ledger
-- GET /api/parking/admin/access/v1/events: active Admin cookie, active role verified against current policy; returns event IDs, zones, device IDs, direction, status, vehicle GUID when eligible, timestamps, reviewer IDs, simulatedInsideCount, persistent=false, gateActuationEnabled=false.
-- POST /api/parking/admin/access/v1/events/{eventId}/review: active Admin role plus existing X-CSRF-TOKEN, JSON {"decision":"confirm"} or {"decision":"reject"}. Only AwaitingReview events may be reviewed; 30-second review validity; re-read current eligibility and same vehicle and owner identity and admin status at confirmation. Race-safe single-process confirmation, no repeated review. Approval revocation, inactive/ineligible current owner or changed vehicle/owner ID fails closed; no physical gate.
-- State transition only on explicit simulated confirmation: Entry requires no active simulated entry, Exit requires matching active zone entry. Unknown exit, duplicate entry and conflicting pending event are review-only. Initial ledger empty; max 500 simulated active vehicles (engineering bound, not measured campus occupancy). No automatic exit gate denial or grant is sent to hardware. All outcomes simulated. Admin and device keys remain separate.
-- Event history bounded to 500, terminal records evicted when needed. Only stable decision events recorded, not every frame. In-memory only; restart clears sessions, replay cache, simulated ledger and history. No claims of durable audit/physical occupancy. Event IDs and eligible vehicle GUIDs avoid copying plates or names; registration retained only for pending review and removed after resolution/expiry. Existing vehicle/zone records unchanged.
-- Before production deployment coordinate persisted events, device provisioning/TLS, gate hardware safety/physical override, confirmed vehicle crossing sensors, durable replay protection and trusted zone/residency rules with team. Physical camera integration and dashboard next in Step 294.
+Only new schema and tables. No alteration of public tables, no change to existing EF migration history, no seeding or synthetic records. Existing vehicle, zone and user IDs are validated using current domain policy; intentionally no foreign keys into teammates' public tables to avoid changing their delete behavior. Internal visit-to-event foreign keys are enforced. Existing deleted or deactivated entities can require operator reconciliation. Campus database schema expected public; maintenance refuses absent expected tables or unknown existing schema. Transaction advisory lock, all statements in one transaction; no drops/truncations or overwrites. Explicit maintenance mode exits before web host or seeders.
 
-## Verification
-From repository root:
+Set ASPNETCORE_ENVIRONMENT=Development for existing user secrets (do not expose them). From repository root:
 ```cmd
-dotnet test backend\Campus.Api.Tests\Campus.Api.Tests.csproj --filter "FullyQualifiedName~ParkingAccessTests|FullyQualifiedName~ParkingAccessRouteTests"
 dotnet test backend\Campus.Api.Tests\Campus.Api.Tests.csproj
+set "ASPNETCORE_ENVIRONMENT=Development"
+dotnet run --project backend\Campus.Api\Campus.Api.csproj --no-build --no-launch-profile -- --apply-parking-access-schema
+dotnet run --project backend\Campus.Api\Campus.Api.csproj --no-build --no-launch-profile -- --check-parking-access-schema
 ```
-New tests use pure policy records, mock recognition/policy and isolated actual Kestrel routes with fake test authentication (test assembly only); no Campus.Api Program launch or shared Neon.
-.NET SDK not available in assistant workspace; local Windows compilation and tests required. Camera and real gate tests deliberately deferred. No Python changes, so previous 63 Python tests remain the checkpoint; can rerun after integration if desired.
+
+Apply once; rerun verifies v1 if already installed. Check prints durable event and active-visit counts, no PII. Clean schema should start empty; existing v1 records are never erased. Check and apply use the already configured CampusDatabase connection (no new credential/config needed). If schema conflict, permissions error or wrong DB, stop and resolve before trying again.
+
+## Recognition and operator workflow
+
+Disabled by default until Step 294 configuration and camera/admin UI. Configure ParkingAccess:Enabled, ParkingAccess:Devices:<id>:Key, ZoneId (existing GUID), Direction (Entry/Exit), ParkingLpr:ServiceKey. Distinct keys; device loopback only. Device identity bound to server-issued 60-second session; one camera per session/strict sequences. Three distinct frames, time/IoU/canonical registration checks. Exact encoded-frame replay blocked across sessions by PostgreSQL for five minutes. Capture consensus is intentionally ephemeral; restart invalidates incomplete sessions, NOT decisions/visits/replay receipts. Printed/reencoded replay is not liveness; manual review required, no physical gate actuation.
+
+POST /api/parking/access/v1/devices/{deviceId}/sessions with X-Parking-Device-Key. POST /api/parking/access/v1/devices/{deviceId}/sessions/{sessionId}/frames/{sequence} raw PNG/JPEG, <=4MiB, known Content-Length. Stable observations are checked against current parking/Identity data; active Public zones with explicit eligible role and approved vehicle. Restricted zones remain review-only pending actual rules.
+
+GET /api/parking/admin/access/v1/events: active Admin, latest 500 persistent events, activeVisitCount, persistent=true, gateActuationEnabled=false. History beyond recent 500 remains in database. POST /api/parking/admin/access/v1/events/{eventId}/review (Admin + existing X-CSRF-TOKEN; {"decision":"confirm"} or "reject"). Confirm is ONLY for an operator who verified a real crossing, not just a recognized plate. Same serializable database transaction rechecks current administrator/vehicle/owner/zone policy and finalizes a visit and event. Confirmation window 30s; stale/invalid/duplicate/revoked denied. Confirmed statuses EntryConfirmed and ExitConfirmed; no actual physical gate hardware integration or slot-level occupancy changes. Concurrent unique/serialization conflicts return 409; database failure never falls back to demo/in-memory journal. Exact timestamp and counts are database-backed. Entries physically confirmed by operator must be used for real visit counts, not seeded/synthetic records. Physical sensor validation and dashboard next.
+
+## Verification and boundaries
+
+Intermediate Step 293 tests passed 21/21 and 240/240 full suite before persistence. Updated production source compiled/tested only after user Windows commands; assistant environment lacks .NET SDK and Neon credentials. Tests use test-only journal (not registered in production), do not exercise actual PostgreSQL concurrency. Schema installation/check on real database is required; real event creation/review needs authorized real camera/operator workflow. Retention/access rules, backups, reconciliation and production device networking/liveness need coordination; no authorization-by-AI-only.

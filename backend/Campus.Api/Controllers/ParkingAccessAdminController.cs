@@ -24,7 +24,7 @@ public sealed class ParkingAccessAdminController(ParkingAccessWorkflow workflow,
         try
         {
             if (!await policy.IsActiveAdministratorAsync(id, ct)) return Unauthorized();
-            return Ok(workflow.Snapshot());
+            return Ok(await workflow.SnapshotAsync(ct));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch { return StatusCode(503, new { error = "policy_unavailable" }); }

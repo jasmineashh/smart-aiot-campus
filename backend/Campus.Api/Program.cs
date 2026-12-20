@@ -7,7 +7,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
-var builder = WebApplication.CreateBuilder(args);
+bool applyParkingSchema = args.Contains("--apply-parking-access-schema");
+bool checkParkingSchema = args.Contains("--check-parking-access-schema");
+var builder = WebApplication.CreateBuilder(args.Where(a =>
+    a != "--apply-parking-access-schema" && a != "--check-parking-access-schema").ToArray());
 
 // DATABASE CONFIGURATION
 
@@ -15,6 +18,13 @@ var connectionString = builder.Configuration
     .GetConnectionString("CampusDatabase")
     ?? throw new InvalidOperationException(
         "CampusDatabase connection string is missing.");
+
+// Explicit parking-only maintenance mode; never starts the web host or existing seeders.
+if (applyParkingSchema || checkParkingSchema)
+{
+    await ParkingAccessSchema.RunAsync(connectionString, applyParkingSchema);
+    return;
+}
 
 builder.Services.AddDbContext<CampusDbContext>(options =>
     options.UseNpgsql(connectionString));
@@ -73,8 +83,9 @@ builder.Services.AddHttpClient<Campus.Api.Services.ParkingLprClient>()
     })
     .RedactLoggedHeaders(new[] { "X-Lpr-Service-Key", "X-Lpr-Client-Key" });
 
-// Parking access simulation: scoped read-only policy and bounded in-memory workflow.
+// Persistent parking-access journal and transient capture consensus.
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddSingleton<Campus.Api.Services.IParkingAccessJournal, Campus.Api.Services.PostgresParkingAccessJournal>();
 builder.Services.AddSingleton<Campus.Api.Services.ParkingAccessWorkflow>();
 builder.Services.AddScoped<Campus.Api.Services.IParkingAccessPolicy, Campus.Api.Services.EfParkingAccessPolicy>();
 

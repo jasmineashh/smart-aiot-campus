@@ -61,7 +61,7 @@ public sealed class ParkingAccessRouteTests
             ["ParkingLpr:ServiceKey"]=new string('s',64)
         });
         builder.Services.AddControllers().AddApplicationPart(typeof(ParkingAccessController).Assembly);
-        builder.Services.AddSingleton(new ParkingAccessWorkflow(TimeProvider.System));
+        builder.Services.AddSingleton(new ParkingAccessWorkflow(TimeProvider.System,new TestParkingAccessJournal(TimeProvider.System)));
         builder.Services.AddSingleton<IParkingAccessPolicy>(new FakePolicy());
         using var upstream = new HttpClient(new MockRecognizer());
         builder.Services.AddSingleton(new ParkingLprClient(upstream,builder.Configuration));
@@ -113,7 +113,7 @@ public sealed class ParkingAccessRouteTests
             Assert.Equal(HttpStatusCode.OK,(await http.GetAsync(admin)).StatusCode);
             using var review = new StringContent("""{"decision":"confirm"}""",Encoding.UTF8,"application/json");
             Assert.Equal(HttpStatusCode.BadRequest,(await http.PostAsync($"{admin}/{eventId}/review",review)).StatusCode);
-            Assert.Equal(0,app.Services.GetRequiredService<ParkingAccessWorkflow>().Snapshot().SimulatedInsideCount);
+            Assert.Equal(0,(await app.Services.GetRequiredService<ParkingAccessWorkflow>().SnapshotAsync(default)).ActiveVisitCount);
             using var tokenResponse = await http.GetAsync("/test-csrf");
             tokenResponse.EnsureSuccessStatusCode();
             using var tokenDoc = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync());
@@ -122,9 +122,9 @@ public sealed class ParkingAccessRouteTests
             using var confirmed = await http.PostAsync($"{admin}/{eventId}/review",confirmedBody);
             Assert.Equal(HttpStatusCode.OK,confirmed.StatusCode);
             using var confirmedDoc = JsonDocument.Parse(await confirmed.Content.ReadAsStringAsync());
-            Assert.Equal("SimulatedEntryConfirmed",confirmedDoc.RootElement.GetProperty("status").GetString());
+            Assert.Equal("EntryConfirmed",confirmedDoc.RootElement.GetProperty("status").GetString());
             Assert.False(confirmedDoc.RootElement.GetProperty("gateActuationEnabled").GetBoolean());
-            Assert.Equal(1,app.Services.GetRequiredService<ParkingAccessWorkflow>().Snapshot().SimulatedInsideCount);
+            Assert.Equal(1,(await app.Services.GetRequiredService<ParkingAccessWorkflow>().SnapshotAsync(default)).ActiveVisitCount);
         }
         finally { await app.StopAsync(); }
     }
