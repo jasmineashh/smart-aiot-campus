@@ -63,6 +63,16 @@ builder.Services.AddControllersWithViews()
 
 builder.Services.AddOpenApi();
 
+// Local LPR bridge; no redirects, proxy or credential logging.
+builder.Services.AddHttpClient<Campus.Api.Services.ParkingLprClient>()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseProxy = false,
+        UseCookies = false
+    })
+    .RedactLoggedHeaders(new[] { "X-Lpr-Service-Key", "X-Lpr-Client-Key" });
+
 // AUTHENTICATION COOKIE CONFIGURATION
 
 builder.Services.ConfigureApplicationCookie(options =>
