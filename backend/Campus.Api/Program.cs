@@ -73,6 +73,11 @@ builder.Services.AddHttpClient<Campus.Api.Services.ParkingLprClient>()
     })
     .RedactLoggedHeaders(new[] { "X-Lpr-Service-Key", "X-Lpr-Client-Key" });
 
+// Parking access simulation: scoped read-only policy and bounded in-memory workflow.
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddSingleton<Campus.Api.Services.ParkingAccessWorkflow>();
+builder.Services.AddScoped<Campus.Api.Services.IParkingAccessPolicy, Campus.Api.Services.EfParkingAccessPolicy>();
+
 // AUTHENTICATION COOKIE CONFIGURATION
 
 builder.Services.ConfigureApplicationCookie(options =>
