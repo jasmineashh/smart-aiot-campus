@@ -1,0 +1,2224 @@
+{
+  "protocol": {
+    "version": 1,
+    "dataset_sha256": "f1e28b9c697769a1a05cd20148241b60b1a73fee4907611163efc6fd9d12770a",
+    "code_sha256": "c353f15f786f64eb9e46c5a3064c2fb69084e81fc56801aa9c556ae9c451f9b6",
+    "python": "3.11.9",
+    "sklearn": "1.9.1",
+    "validation_start": "2016-11-26",
+    "test_start": "2016-12-09",
+    "horizons_minutes": [
+      30,
+      60
+    ],
+    "target_tolerance_seconds": 450.0,
+    "features": [
+      "current_fraction",
+      "lag30_fraction",
+      "lag60_fraction",
+      "past_hour_mean",
+      "daily_fraction",
+      "weekly_fraction",
+      "lag30_missing",
+      "lag60_missing",
+      "daily_missing",
+      "weekly_missing",
+      "capacity_log",
+      "hour_sin",
+      "hour_cos",
+      "weekday_sin",
+      "weekday_cos"
+    ],
+    "selection_metric": "minimum validation MAE percentage points; tie by fixed candidate order",
+    "training_policy": "train-only fit; frozen estimators; no refit on test",
+    "source": "UCI Parking Birmingham, DOI 10.24432/C51K5Z; external benchmark, not AAST"
+  },
+  "results": {
+    "30": {
+      "selected": "hist_gradient_boosting",
+      "test_scores": {
+        "persistence": {
+          "n": 4588,
+          "mae_percentage_points": 3.64691546744042,
+          "rmse_percentage_points": 5.218666626062385,
+          "mae_available_spaces": 49.85156931124673,
+          "rmse_available_spaces": 90.28047573074222,
+          "daily_lag_coverage": 0.9361377506538797,
+          "weekly_lag_coverage": 0.751743679163034,
+          "per_lot": {
+            "BHMBCCMKT01": {
+              "n": 180,
+              "mae_percentage_points": 3.774311573271712,
+              "rmse_percentage_points": 4.539125345803785,
+              "mae_available_spaces": 21.77777777777778,
+              "rmse_available_spaces": 26.19075324528784,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMBCCPST01": {
+              "n": 180,
+              "mae_percentage_points": 4.516298633017876,
+              "rmse_percentage_points": 5.423105533625899,
+              "mae_available_spaces": 14.316666666666666,
+              "rmse_available_spaces": 17.1912445415941,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.6333333333333333
+            },
+            "BHMBCCSNH01": {
+              "n": 180,
+              "mae_percentage_points": 4.671044161194798,
+              "rmse_percentage_points": 5.956939361702716,
+              "mae_available_spaces": 40.31111111111111,
+              "rmse_available_spaces": 51.40838669149444,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.6444444444444445
+            },
+            "BHMBCCTHL01": {
+              "n": 76,
+              "mae_percentage_points": 8.163334693322454,
+              "rmse_percentage_points": 9.301522775398004,
+              "mae_available_spaces": 31.592105263157894,
+              "rmse_available_spaces": 35.99689314079027,
+              "daily_lag_coverage": 0.881578947368421,
+              "weekly_lag_coverage": 0.7763157894736842
+            },
+            "BHMBRCBRG01": {
+              "n": 140,
+              "mae_percentage_points": 8.807637906647807,
+              "rmse_percentage_points": 11.90358567811829,
+              "mae_available_spaces": 88.95714285714286,
+              "rmse_available_spaces": 120.22621534899474,
+              "daily_lag_coverage": 0.9071428571428571,
+              "weekly_lag_coverage": 0.7571428571428571
+            },
+            "BHMBRCBRG02": {
+              "n": 159,
+              "mae_percentage_points": 6.850289181757846,
+              "rmse_percentage_points": 8.394090260727552,
+              "mae_available_spaces": 81.79245283018868,
+              "rmse_available_spaces": 100.22543771308696,
+              "daily_lag_coverage": 0.9245283018867925,
+              "weekly_lag_coverage": 0.8176100628930818
+            },
+            "BHMBRCBRG03": {
+              "n": 180,
+              "mae_percentage_points": 3.5060855908912445,
+              "rmse_percentage_points": 4.071856029785353,
+              "mae_available_spaces": 29.766666666666666,
+              "rmse_available_spaces": 34.57005769287765,
+              "daily_lag_coverage": 0.9722222222222222,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMBRTARC01": {
+              "n": 79,
+              "mae_percentage_points": 0.6558799510004082,
+              "rmse_percentage_points": 0.8616639895796022,
+              "mae_available_spaces": 3.253164556962025,
+              "rmse_available_spaces": 4.273853388314827,
+              "daily_lag_coverage": 0.5822784810126582,
+              "weekly_lag_coverage": 0.0
+            },
+            "BHMEURBRD01": {
+              "n": 180,
+              "mae_percentage_points": 3.735224586288416,
+              "rmse_percentage_points": 5.291749763792451,
+              "mae_available_spaces": 17.555555555555557,
+              "rmse_available_spaces": 24.871223889824517,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMEURBRD02": {
+              "n": 180,
+              "mae_percentage_points": 3.297979797979798,
+              "rmse_percentage_points": 5.770718651583978,
+              "mae_available_spaces": 7.2555555555555555,
+              "rmse_available_spaces": 12.695581033484752,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMMBMMBX01": {
+              "n": 178,
+              "mae_percentage_points": 3.8156452905483866,
+              "rmse_percentage_points": 4.47124469134645,
+              "mae_available_spaces": 26.213483146067414,
+              "rmse_available_spaces": 30.71745102955011,
+              "daily_lag_coverage": 0.9775280898876404,
+              "weekly_lag_coverage": 0.7808988764044944
+            },
+            "BHMNCPHST01": {
+              "n": 171,
+              "mae_percentage_points": 3.6866471734892787,
+              "rmse_percentage_points": 4.52745487314121,
+              "mae_available_spaces": 44.239766081871345,
+              "rmse_available_spaces": 54.329458477694516,
+              "daily_lag_coverage": 0.9532163742690059,
+              "weekly_lag_coverage": 0.7719298245614035
+            },
+            "BHMNCPLDH01": {
+              "n": 164,
+              "mae_percentage_points": 3.6619241192411924,
+              "rmse_percentage_points": 4.6996261151075265,
+              "mae_available_spaces": 26.365853658536587,
+              "rmse_available_spaces": 33.83730802877419,
+              "daily_lag_coverage": 0.9207317073170732,
+              "weekly_lag_coverage": 0.6341463414634146
+            },
+            "BHMNCPNHS01": {
+              "n": 130,
+              "mae_percentage_points": 4.335384615384616,
+              "rmse_percentage_points": 6.733566891100368,
+              "mae_available_spaces": 21.676923076923078,
+              "rmse_available_spaces": 33.66783445550184,
+              "daily_lag_coverage": 0.7538461538461538,
+              "weekly_lag_coverage": 0.7769230769230769
+            },
+            "BHMNCPNST01": {
+              "n": 166,
+              "mae_percentage_points": 2.0308036268786487,
+              "rmse_percentage_points": 2.6131162081834343,
+              "mae_available_spaces": 9.849397590361445,
+              "rmse_available_spaces": 12.673613609689657,
+              "daily_lag_coverage": 0.9216867469879518,
+              "weekly_lag_coverage": 0.7469879518072289
+            },
+            "BHMNCPPLS01": {
+              "n": 160,
+              "mae_percentage_points": 3.5430555555555556,
+              "rmse_percentage_points": 4.2240858460225335,
+              "mae_available_spaces": 15.94375,
+              "rmse_available_spaces": 19.0083863071014,
+              "daily_lag_coverage": 0.90625,
+              "weekly_lag_coverage": 0.73125
+            },
+            "BHMNCPRAN01": {
+              "n": 131,
+              "mae_percentage_points": 3.28117048346056,
+              "rmse_percentage_points": 4.932474479947669,
+              "mae_available_spaces": 19.68702290076336,
+              "rmse_available_spaces": 29.594846879686013,
+              "daily_lag_coverage": 0.7404580152671756,
+              "weekly_lag_coverage": 0.8625954198473282
+            },
+            "Broad Street": {
+              "n": 180,
+              "mae_percentage_points": 3.450885668276973,
+              "rmse_percentage_points": 5.251409939708963,
+              "mae_available_spaces": 23.81111111111111,
+              "rmse_available_spaces": 36.234728583991846,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Bull Ring": {
+              "n": 178,
+              "mae_percentage_points": 5.711089111097208,
+              "rmse_percentage_points": 7.313247642374652,
+              "mae_available_spaces": 174.35955056179776,
+              "rmse_available_spaces": 223.2734505216981,
+              "daily_lag_coverage": 0.9719101123595506,
+              "weekly_lag_coverage": 0.7865168539325843
+            },
+            "NIA Car Parks": {
+              "n": 79,
+              "mae_percentage_points": 1.0342211396398195,
+              "rmse_percentage_points": 1.3838362349934947,
+              "mae_available_spaces": 13.113924050632912,
+              "rmse_available_spaces": 17.547043459717514,
+              "daily_lag_coverage": 0.7468354430379747,
+              "weekly_lag_coverage": 0.7721518987341772
+            },
+            "NIA South": {
+              "n": 79,
+              "mae_percentage_points": 1.6304697037846174,
+              "rmse_percentage_points": 2.149692880336546,
+              "mae_available_spaces": 12.848101265822784,
+              "rmse_available_spaces": 16.93957989705198,
+              "daily_lag_coverage": 0.7468354430379747,
+              "weekly_lag_coverage": 0.7721518987341772
+            },
+            "Others-CCCPS105a": {
+              "n": 180,
+              "mae_percentage_points": 3.1286986339251146,
+              "rmse_percentage_points": 3.559698070058834,
+              "mae_available_spaces": 62.855555555555554,
+              "rmse_available_spaces": 71.51433422748197,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS119a": {
+              "n": 180,
+              "mae_percentage_points": 0.782494945891307,
+              "rmse_percentage_points": 1.1306678895030993,
+              "mae_available_spaces": 21.933333333333334,
+              "rmse_available_spaces": 31.69262094277187,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS133": {
+              "n": 180,
+              "mae_percentage_points": 4.649673202614379,
+              "rmse_percentage_points": 5.648635648340892,
+              "mae_available_spaces": 217.3722222222222,
+              "rmse_available_spaces": 264.07371655993666,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS135a": {
+              "n": 180,
+              "mae_percentage_points": 3.503877299911294,
+              "rmse_percentage_points": 4.651971865038458,
+              "mae_available_spaces": 136.05555555555554,
+              "rmse_available_spaces": 180.63606751944332,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS202": {
+              "n": 180,
+              "mae_percentage_points": 1.59705670941626,
+              "rmse_percentage_points": 2.105289240911764,
+              "mae_available_spaces": 46.90555555555556,
+              "rmse_available_spaces": 61.8323450055785,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS8": {
+              "n": 180,
+              "mae_percentage_points": 2.9475542107917296,
+              "rmse_percentage_points": 3.4903671105280516,
+              "mae_available_spaces": 38.96666666666667,
+              "rmse_available_spaces": 46.14265320118084,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS98": {
+              "n": 180,
+              "mae_percentage_points": 1.2351845883911625,
+              "rmse_percentage_points": 1.4973595801070443,
+              "mae_available_spaces": 38.327777777777776,
+              "rmse_available_spaces": 46.46306777072158,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Shopping": {
+              "n": 178,
+              "mae_percentage_points": 3.592872191011236,
+              "rmse_percentage_points": 4.477357946915575,
+              "mae_available_spaces": 68.98314606741573,
+              "rmse_available_spaces": 85.96527258077904,
+              "daily_lag_coverage": 0.9719101123595506,
+              "weekly_lag_coverage": 0.7865168539325843
+            }
+          }
+        },
+        "daily": {
+          "n": 4588,
+          "mae_percentage_points": 11.844482802994417,
+          "rmse_percentage_points": 18.167943622684774,
+          "mae_available_spaces": 142.5610287707062,
+          "rmse_available_spaces": 256.5757449628195,
+          "daily_lag_coverage": 0.9361377506538797,
+          "weekly_lag_coverage": 0.751743679163034,
+          "per_lot": {
+            "BHMBCCMKT01": {
+              "n": 180,
+              "mae_percentage_points": 12.04891199691893,
+              "rmse_percentage_points": 16.955256238294094,
+              "mae_available_spaces": 69.52222222222223,
+              "rmse_available_spaces": 97.83182849495694,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMBCCPST01": {
+              "n": 180,
+              "mae_percentage_points": 14.68279004556607,
+              "rmse_percentage_points": 20.22218991376219,
+              "mae_available_spaces": 46.544444444444444,
+              "rmse_available_spaces": 64.10434202662614,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.6333333333333333
+            },
+            "BHMBCCSNH01": {
+              "n": 180,
+              "mae_percentage_points": 13.140852323934595,
+              "rmse_percentage_points": 18.439147007103706,
+              "mae_available_spaces": 113.40555555555555,
+              "rmse_available_spaces": 159.129838671305,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.6444444444444445
+            },
+            "BHMBCCTHL01": {
+              "n": 76,
+              "mae_percentage_points": 11.294709642322863,
+              "rmse_percentage_points": 13.39189511095601,
+              "mae_available_spaces": 43.71052631578948,
+              "rmse_available_spaces": 51.82663407939976,
+              "daily_lag_coverage": 0.881578947368421,
+              "weekly_lag_coverage": 0.7763157894736842
+            },
+            "BHMBRCBRG01": {
+              "n": 140,
+              "mae_percentage_points": 13.698727015558699,
+              "rmse_percentage_points": 19.075848452277047,
+              "mae_available_spaces": 138.35714285714286,
+              "rmse_available_spaces": 192.66606936799818,
+              "daily_lag_coverage": 0.9071428571428571,
+              "weekly_lag_coverage": 0.7571428571428571
+            },
+            "BHMBRCBRG02": {
+              "n": 159,
+              "mae_percentage_points": 10.513784857200047,
+              "rmse_percentage_points": 13.228259371134518,
+              "mae_available_spaces": 125.53459119496856,
+              "rmse_available_spaces": 157.94541689134616,
+              "daily_lag_coverage": 0.9245283018867925,
+              "weekly_lag_coverage": 0.8176100628930818
+            },
+            "BHMBRCBRG03": {
+              "n": 180,
+              "mae_percentage_points": 10.43973301923832,
+              "rmse_percentage_points": 12.516492942452704,
+              "mae_available_spaces": 88.63333333333333,
+              "rmse_available_spaces": 106.26502508142346,
+              "daily_lag_coverage": 0.9722222222222222,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMBRTARC01": {
+              "n": 79,
+              "mae_percentage_points": 1.6486320947325444,
+              "rmse_percentage_points": 2.5212074186438254,
+              "mae_available_spaces": 8.17721518987342,
+              "rmse_available_spaces": 12.505188796473373,
+              "daily_lag_coverage": 0.5822784810126582,
+              "weekly_lag_coverage": 0.0
+            },
+            "BHMEURBRD01": {
+              "n": 180,
+              "mae_percentage_points": 21.10047281323877,
+              "rmse_percentage_points": 29.288921171239508,
+              "mae_available_spaces": 99.17222222222222,
+              "rmse_available_spaces": 137.6579295048257,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMEURBRD02": {
+              "n": 180,
+              "mae_percentage_points": 27.800505050505052,
+              "rmse_percentage_points": 37.53903692064159,
+              "mae_available_spaces": 61.16111111111111,
+              "rmse_available_spaces": 82.58588122541151,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMMBMMBX01": {
+              "n": 178,
+              "mae_percentage_points": 10.338059957803837,
+              "rmse_percentage_points": 13.932372942664115,
+              "mae_available_spaces": 71.02247191011236,
+              "rmse_available_spaces": 95.71540211610245,
+              "daily_lag_coverage": 0.9775280898876404,
+              "weekly_lag_coverage": 0.7808988764044944
+            },
+            "BHMNCPHST01": {
+              "n": 171,
+              "mae_percentage_points": 11.257309941520468,
+              "rmse_percentage_points": 16.04504502285908,
+              "mae_available_spaces": 135.08771929824562,
+              "rmse_available_spaces": 192.540540274309,
+              "daily_lag_coverage": 0.9532163742690059,
+              "weekly_lag_coverage": 0.7719298245614035
+            },
+            "BHMNCPLDH01": {
+              "n": 164,
+              "mae_percentage_points": 16.288956639566397,
+              "rmse_percentage_points": 22.07540103143281,
+              "mae_available_spaces": 117.28048780487805,
+              "rmse_available_spaces": 158.94288742631622,
+              "daily_lag_coverage": 0.9207317073170732,
+              "weekly_lag_coverage": 0.6341463414634146
+            },
+            "BHMNCPNHS01": {
+              "n": 130,
+              "mae_percentage_points": 14.852307692307692,
+              "rmse_percentage_points": 20.255293705027412,
+              "mae_available_spaces": 74.26153846153846,
+              "rmse_available_spaces": 101.27646852513705,
+              "daily_lag_coverage": 0.7538461538461538,
+              "weekly_lag_coverage": 0.7769230769230769
+            },
+            "BHMNCPNST01": {
+              "n": 166,
+              "mae_percentage_points": 9.115637808967831,
+              "rmse_percentage_points": 11.228170273463725,
+              "mae_available_spaces": 44.21084337349398,
+              "rmse_available_spaces": 54.45662582629907,
+              "daily_lag_coverage": 0.9216867469879518,
+              "weekly_lag_coverage": 0.7469879518072289
+            },
+            "BHMNCPPLS01": {
+              "n": 160,
+              "mae_percentage_points": 7.711111111111111,
+              "rmse_percentage_points": 10.85703958922391,
+              "mae_available_spaces": 34.7,
+              "rmse_available_spaces": 48.8566781515076,
+              "daily_lag_coverage": 0.90625,
+              "weekly_lag_coverage": 0.73125
+            },
+            "BHMNCPRAN01": {
+              "n": 131,
+              "mae_percentage_points": 20.212468193384225,
+              "rmse_percentage_points": 29.537016209291046,
+              "mae_available_spaces": 121.27480916030534,
+              "rmse_available_spaces": 177.22209725574626,
+              "daily_lag_coverage": 0.7404580152671756,
+              "weekly_lag_coverage": 0.8625954198473282
+            },
+            "Broad Street": {
+              "n": 180,
+              "mae_percentage_points": 22.51046698872786,
+              "rmse_percentage_points": 31.564734591564928,
+              "mae_available_spaces": 155.32222222222222,
+              "rmse_available_spaces": 217.796668681798,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Bull Ring": {
+              "n": 178,
+              "mae_percentage_points": 10.108495235852008,
+              "rmse_percentage_points": 12.836653381353186,
+              "mae_available_spaces": 308.6123595505618,
+              "rmse_available_spaces": 391.90302773271276,
+              "daily_lag_coverage": 0.9719101123595506,
+              "weekly_lag_coverage": 0.7865168539325843
+            },
+            "NIA Car Parks": {
+              "n": 79,
+              "mae_percentage_points": 3.0816994768997326,
+              "rmse_percentage_points": 4.381064004811201,
+              "mae_available_spaces": 39.07594936708861,
+              "rmse_available_spaces": 55.551891581006025,
+              "daily_lag_coverage": 0.7468354430379747,
+              "weekly_lag_coverage": 0.7721518987341772
+            },
+            "NIA South": {
+              "n": 79,
+              "mae_percentage_points": 4.918717470924629,
+              "rmse_percentage_points": 6.9320572037244235,
+              "mae_available_spaces": 38.75949367088607,
+              "rmse_available_spaces": 54.62461076534846,
+              "daily_lag_coverage": 0.7468354430379747,
+              "weekly_lag_coverage": 0.7721518987341772
+            },
+            "Others-CCCPS105a": {
+              "n": 180,
+              "mae_percentage_points": 6.662242132625408,
+              "rmse_percentage_points": 8.544051726772521,
+              "mae_available_spaces": 133.84444444444446,
+              "rmse_available_spaces": 171.64999919085994,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS119a": {
+              "n": 180,
+              "mae_percentage_points": 3.8397352043445516,
+              "rmse_percentage_points": 8.357277180993092,
+              "mae_available_spaces": 107.62777777777778,
+              "rmse_available_spaces": 234.25447938323634,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS133": {
+              "n": 180,
+              "mae_percentage_points": 7.797623291740939,
+              "rmse_percentage_points": 10.093129847033612,
+              "mae_available_spaces": 364.5388888888889,
+              "rmse_available_spaces": 471.85382034882133,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS135a": {
+              "n": 180,
+              "mae_percentage_points": 15.675737545425932,
+              "rmse_percentage_points": 21.27122296558326,
+              "mae_available_spaces": 608.6888888888889,
+              "rmse_available_spaces": 825.961587753598,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS202": {
+              "n": 180,
+              "mae_percentage_points": 6.292891461430788,
+              "rmse_percentage_points": 8.25616797805564,
+              "mae_available_spaces": 184.82222222222222,
+              "rmse_available_spaces": 242.48365351549415,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS8": {
+              "n": 180,
+              "mae_percentage_points": 6.11657421415364,
+              "rmse_percentage_points": 7.661750362465455,
+              "mae_available_spaces": 80.86111111111111,
+              "rmse_available_spaces": 101.2883397917933,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS98": {
+              "n": 180,
+              "mae_percentage_points": 5.7102445661904255,
+              "rmse_percentage_points": 8.493608003833476,
+              "mae_available_spaces": 177.1888888888889,
+              "rmse_available_spaces": 263.55665635895275,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Shopping": {
+              "n": 178,
+              "mae_percentage_points": 12.828300561797752,
+              "rmse_percentage_points": 17.966350495218588,
+              "mae_available_spaces": 246.30337078651684,
+              "rmse_available_spaces": 344.9539295081969,
+              "daily_lag_coverage": 0.9719101123595506,
+              "weekly_lag_coverage": 0.7865168539325843
+            }
+          }
+        },
+        "weekly": {
+          "n": 4588,
+          "mae_percentage_points": 5.72479133729237,
+          "rmse_percentage_points": 8.201224511391658,
+          "mae_available_spaces": 76.64014821272886,
+          "rmse_available_spaces": 143.45587570315,
+          "daily_lag_coverage": 0.9361377506538797,
+          "weekly_lag_coverage": 0.751743679163034,
+          "per_lot": {
+            "BHMBCCMKT01": {
+              "n": 180,
+              "mae_percentage_points": 5.103023300596957,
+              "rmse_percentage_points": 6.653246898106994,
+              "mae_available_spaces": 29.444444444444446,
+              "rmse_available_spaces": 38.38923460207736,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMBCCPST01": {
+              "n": 180,
+              "mae_percentage_points": 8.585699263932703,
+              "rmse_percentage_points": 12.57077891392509,
+              "mae_available_spaces": 27.21666666666667,
+              "rmse_available_spaces": 39.84936915714253,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.6333333333333333
+            },
+            "BHMBCCSNH01": {
+              "n": 180,
+              "mae_percentage_points": 5.515643105446118,
+              "rmse_percentage_points": 7.6961706520264475,
+              "mae_available_spaces": 47.6,
+              "rmse_available_spaces": 66.41795272698825,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.6444444444444445
+            },
+            "BHMBCCTHL01": {
+              "n": 76,
+              "mae_percentage_points": 9.349925200598395,
+              "rmse_percentage_points": 11.195552359115482,
+              "mae_available_spaces": 36.184210526315795,
+              "rmse_available_spaces": 43.32678762977691,
+              "daily_lag_coverage": 0.881578947368421,
+              "weekly_lag_coverage": 0.7763157894736842
+            },
+            "BHMBRCBRG01": {
+              "n": 140,
+              "mae_percentage_points": 9.657001414427157,
+              "rmse_percentage_points": 13.554154786035648,
+              "mae_available_spaces": 97.53571428571429,
+              "rmse_available_spaces": 136.89696333896003,
+              "daily_lag_coverage": 0.9071428571428571,
+              "weekly_lag_coverage": 0.7571428571428571
+            },
+            "BHMBRCBRG02": {
+              "n": 159,
+              "mae_percentage_points": 6.642225804072775,
+              "rmse_percentage_points": 8.252041456418743,
+              "mae_available_spaces": 79.30817610062893,
+              "rmse_available_spaces": 98.5293749896398,
+              "daily_lag_coverage": 0.9245283018867925,
+              "weekly_lag_coverage": 0.8176100628930818
+            },
+            "BHMBRCBRG03": {
+              "n": 180,
+              "mae_percentage_points": 5.410286611700039,
+              "rmse_percentage_points": 7.437913591312968,
+              "mae_available_spaces": 45.93333333333334,
+              "rmse_available_spaces": 63.1478863902471,
+              "daily_lag_coverage": 0.9722222222222222,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMBRTARC01": {
+              "n": 79,
+              "mae_percentage_points": 0.6558799510004082,
+              "rmse_percentage_points": 0.8616639895796022,
+              "mae_available_spaces": 3.253164556962025,
+              "rmse_available_spaces": 4.273853388314827,
+              "daily_lag_coverage": 0.5822784810126582,
+              "weekly_lag_coverage": 0.0
+            },
+            "BHMEURBRD01": {
+              "n": 180,
+              "mae_percentage_points": 6.794326241134751,
+              "rmse_percentage_points": 9.214701231006977,
+              "mae_available_spaces": 31.93333333333333,
+              "rmse_available_spaces": 43.30909578573279,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMEURBRD02": {
+              "n": 180,
+              "mae_percentage_points": 7.828282828282829,
+              "rmse_percentage_points": 10.504819830412204,
+              "mae_available_spaces": 17.22222222222222,
+              "rmse_available_spaces": 23.11060362690685,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMMBMMBX01": {
+              "n": 178,
+              "mae_percentage_points": 6.7800075233469075,
+              "rmse_percentage_points": 8.698738857292497,
+              "mae_available_spaces": 46.578651685393254,
+              "rmse_available_spaces": 59.76033594959946,
+              "daily_lag_coverage": 0.9775280898876404,
+              "weekly_lag_coverage": 0.7808988764044944
+            },
+            "BHMNCPHST01": {
+              "n": 171,
+              "mae_percentage_points": 4.2894736842105265,
+              "rmse_percentage_points": 5.462621821707188,
+              "mae_available_spaces": 51.473684210526315,
+              "rmse_available_spaces": 65.55146186048626,
+              "daily_lag_coverage": 0.9532163742690059,
+              "weekly_lag_coverage": 0.7719298245614035
+            },
+            "BHMNCPLDH01": {
+              "n": 164,
+              "mae_percentage_points": 5.3379065040650415,
+              "rmse_percentage_points": 6.616378549357729,
+              "mae_available_spaces": 38.4329268292683,
+              "rmse_available_spaces": 47.63792555537565,
+              "daily_lag_coverage": 0.9207317073170732,
+              "weekly_lag_coverage": 0.6341463414634146
+            },
+            "BHMNCPNHS01": {
+              "n": 130,
+              "mae_percentage_points": 7.216923076923076,
+              "rmse_percentage_points": 9.61785199111927,
+              "mae_available_spaces": 36.08461538461538,
+              "rmse_available_spaces": 48.089259955596354,
+              "daily_lag_coverage": 0.7538461538461538,
+              "weekly_lag_coverage": 0.7769230769230769
+            },
+            "BHMNCPNST01": {
+              "n": 166,
+              "mae_percentage_points": 5.635324804372128,
+              "rmse_percentage_points": 6.988447430157877,
+              "mae_available_spaces": 27.33132530120482,
+              "rmse_available_spaces": 33.8939700362657,
+              "daily_lag_coverage": 0.9216867469879518,
+              "weekly_lag_coverage": 0.7469879518072289
+            },
+            "BHMNCPPLS01": {
+              "n": 160,
+              "mae_percentage_points": 5.122222222222222,
+              "rmse_percentage_points": 6.915405953823162,
+              "mae_available_spaces": 23.05,
+              "rmse_available_spaces": 31.11932679220423,
+              "daily_lag_coverage": 0.90625,
+              "weekly_lag_coverage": 0.73125
+            },
+            "BHMNCPRAN01": {
+              "n": 131,
+              "mae_percentage_points": 7.301526717557252,
+              "rmse_percentage_points": 8.977766808162665,
+              "mae_available_spaces": 43.80916030534351,
+              "rmse_available_spaces": 53.86660084897599,
+              "daily_lag_coverage": 0.7404580152671756,
+              "weekly_lag_coverage": 0.8625954198473282
+            },
+            "Broad Street": {
+              "n": 180,
+              "mae_percentage_points": 6.130434782608695,
+              "rmse_percentage_points": 8.440942131802613,
+              "mae_available_spaces": 42.3,
+              "rmse_available_spaces": 58.242500709438026,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Bull Ring": {
+              "n": 178,
+              "mae_percentage_points": 6.161741812253189,
+              "rmse_percentage_points": 8.164299800860826,
+              "mae_available_spaces": 188.11797752808988,
+              "rmse_available_spaces": 249.256072920281,
+              "daily_lag_coverage": 0.9719101123595506,
+              "weekly_lag_coverage": 0.7865168539325843
+            },
+            "NIA Car Parks": {
+              "n": 79,
+              "mae_percentage_points": 2.192229365491355,
+              "rmse_percentage_points": 2.665574383346132,
+              "mae_available_spaces": 27.797468354430382,
+              "rmse_available_spaces": 33.79948318082896,
+              "daily_lag_coverage": 0.7468354430379747,
+              "weekly_lag_coverage": 0.7721518987341772
+            },
+            "NIA South": {
+              "n": 79,
+              "mae_percentage_points": 3.614341707896935,
+              "rmse_percentage_points": 4.536556293499056,
+              "mae_available_spaces": 28.481012658227847,
+              "rmse_available_spaces": 35.74806359277257,
+              "daily_lag_coverage": 0.7468354430379747,
+              "weekly_lag_coverage": 0.7721518987341772
+            },
+            "Others-CCCPS105a": {
+              "n": 180,
+              "mae_percentage_points": 4.231237210331287,
+              "rmse_percentage_points": 5.337896360342573,
+              "mae_available_spaces": 85.00555555555556,
+              "rmse_available_spaces": 107.2383378792823,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS119a": {
+              "n": 180,
+              "mae_percentage_points": 7.614262496531494,
+              "rmse_percentage_points": 12.658479871650904,
+              "mae_available_spaces": 213.42777777777778,
+              "rmse_available_spaces": 354.81719080237485,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS133": {
+              "n": 180,
+              "mae_percentage_points": 4.982293523469994,
+              "rmse_percentage_points": 6.408725357068779,
+              "mae_available_spaces": 232.92222222222222,
+              "rmse_available_spaces": 299.6079104429654,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS135a": {
+              "n": 180,
+              "mae_percentage_points": 4.044696254327983,
+              "rmse_percentage_points": 5.1903207096056905,
+              "mae_available_spaces": 157.05555555555557,
+              "rmse_available_spaces": 201.54015315398897,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS202": {
+              "n": 180,
+              "mae_percentage_points": 2.1282109484356675,
+              "rmse_percentage_points": 2.8276020981931462,
+              "mae_available_spaces": 62.50555555555556,
+              "rmse_available_spaces": 83.0466736239327,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS8": {
+              "n": 180,
+              "mae_percentage_points": 4.263741805345436,
+              "rmse_percentage_points": 5.458117383148891,
+              "mae_available_spaces": 56.36666666666667,
+              "rmse_available_spaces": 72.15631180522833,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS98": {
+              "n": 180,
+              "mae_percentage_points": 7.120170444372829,
+              "rmse_percentage_points": 10.986358610004423,
+              "mae_available_spaces": 220.9388888888889,
+              "rmse_available_spaces": 340.90670766843726,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Shopping": {
+              "n": 178,
+              "mae_percentage_points": 4.036165730337078,
+              "rmse_percentage_points": 5.065119022452531,
+              "mae_available_spaces": 77.4943820224719,
+              "rmse_available_spaces": 97.2502852310886,
+              "daily_lag_coverage": 0.9719101123595506,
+              "weekly_lag_coverage": 0.7865168539325843
+            }
+          }
+        },
+        "hist_gradient_boosting": {
+          "n": 4588,
+          "mae_percentage_points": 1.6055890295331035,
+          "rmse_percentage_points": 2.26974252907359,
+          "mae_available_spaces": 20.679071699339335,
+          "rmse_available_spaces": 35.65157688280716,
+          "daily_lag_coverage": 0.9361377506538797,
+          "weekly_lag_coverage": 0.751743679163034,
+          "per_lot": {
+            "BHMBCCMKT01": {
+              "n": 180,
+              "mae_percentage_points": 1.729322131708702,
+              "rmse_percentage_points": 2.179328123617206,
+              "mae_available_spaces": 9.97818869995921,
+              "rmse_available_spaces": 12.574723273271278,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMBCCPST01": {
+              "n": 180,
+              "mae_percentage_points": 2.1521324473425922,
+              "rmse_percentage_points": 2.81181828672926,
+              "mae_available_spaces": 6.822259858076018,
+              "rmse_available_spaces": 8.913463968931753,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.6333333333333333
+            },
+            "BHMBCCSNH01": {
+              "n": 180,
+              "mae_percentage_points": 1.6420386900029489,
+              "rmse_percentage_points": 2.2127452071841067,
+              "mae_available_spaces": 14.170793894725449,
+              "rmse_available_spaces": 19.09599113799884,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.6444444444444445
+            },
+            "BHMBCCTHL01": {
+              "n": 76,
+              "mae_percentage_points": 3.296463624852676,
+              "rmse_percentage_points": 4.366782250292933,
+              "mae_available_spaces": 12.757314228179856,
+              "rmse_available_spaces": 16.89944730863365,
+              "daily_lag_coverage": 0.881578947368421,
+              "weekly_lag_coverage": 0.7763157894736842
+            },
+            "BHMBRCBRG01": {
+              "n": 140,
+              "mae_percentage_points": 3.49893148673743,
+              "rmse_percentage_points": 4.965274948398935,
+              "mae_available_spaces": 35.33920801604805,
+              "rmse_available_spaces": 50.14927697882925,
+              "daily_lag_coverage": 0.9071428571428571,
+              "weekly_lag_coverage": 0.7571428571428571
+            },
+            "BHMBRCBRG02": {
+              "n": 159,
+              "mae_percentage_points": 2.0874903436723575,
+              "rmse_percentage_points": 2.9102583701479343,
+              "mae_available_spaces": 24.924634703447946,
+              "rmse_available_spaces": 34.74848493956633,
+              "daily_lag_coverage": 0.9245283018867925,
+              "weekly_lag_coverage": 0.8176100628930818
+            },
+            "BHMBRCBRG03": {
+              "n": 180,
+              "mae_percentage_points": 1.3745521988045402,
+              "rmse_percentage_points": 1.755841564138276,
+              "mae_available_spaces": 11.669948167850547,
+              "rmse_available_spaces": 14.907094879533963,
+              "daily_lag_coverage": 0.9722222222222222,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMBRTARC01": {
+              "n": 79,
+              "mae_percentage_points": 2.329825524926658,
+              "rmse_percentage_points": 2.9059302171357273,
+              "mae_available_spaces": 11.555934603636224,
+              "rmse_available_spaces": 14.413413876993207,
+              "daily_lag_coverage": 0.5822784810126582,
+              "weekly_lag_coverage": 0.0
+            },
+            "BHMEURBRD01": {
+              "n": 180,
+              "mae_percentage_points": 1.7746241793046287,
+              "rmse_percentage_points": 2.365354266281029,
+              "mae_available_spaces": 8.340733642731756,
+              "rmse_available_spaces": 11.117165051520837,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMEURBRD02": {
+              "n": 180,
+              "mae_percentage_points": 1.7237009247257986,
+              "rmse_percentage_points": 2.30648471077879,
+              "mae_available_spaces": 3.792142034396757,
+              "rmse_available_spaces": 5.074266363713337,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "BHMMBMMBX01": {
+              "n": 178,
+              "mae_percentage_points": 2.044661764701087,
+              "rmse_percentage_points": 2.8598584194301484,
+              "mae_available_spaces": 14.046826323496468,
+              "rmse_available_spaces": 19.64722734148512,
+              "daily_lag_coverage": 0.9775280898876404,
+              "weekly_lag_coverage": 0.7808988764044944
+            },
+            "BHMNCPHST01": {
+              "n": 171,
+              "mae_percentage_points": 1.254705514964255,
+              "rmse_percentage_points": 1.6538385434368439,
+              "mae_available_spaces": 15.056466179571059,
+              "rmse_available_spaces": 19.846062521242125,
+              "daily_lag_coverage": 0.9532163742690059,
+              "weekly_lag_coverage": 0.7719298245614035
+            },
+            "BHMNCPLDH01": {
+              "n": 164,
+              "mae_percentage_points": 1.2018614573985602,
+              "rmse_percentage_points": 1.5252588297469059,
+              "mae_available_spaces": 8.653402493269633,
+              "rmse_available_spaces": 10.981863574177723,
+              "daily_lag_coverage": 0.9207317073170732,
+              "weekly_lag_coverage": 0.6341463414634146
+            },
+            "BHMNCPNHS01": {
+              "n": 130,
+              "mae_percentage_points": 1.716249659780532,
+              "rmse_percentage_points": 2.5523661782046005,
+              "mae_available_spaces": 8.58124829890266,
+              "rmse_available_spaces": 12.761830891023003,
+              "daily_lag_coverage": 0.7538461538461538,
+              "weekly_lag_coverage": 0.7769230769230769
+            },
+            "BHMNCPNST01": {
+              "n": 166,
+              "mae_percentage_points": 1.6427586924189423,
+              "rmse_percentage_points": 2.0950847603358156,
+              "mae_available_spaces": 7.967379658231871,
+              "rmse_available_spaces": 10.161161087628706,
+              "daily_lag_coverage": 0.9216867469879518,
+              "weekly_lag_coverage": 0.7469879518072289
+            },
+            "BHMNCPPLS01": {
+              "n": 160,
+              "mae_percentage_points": 1.7927903781528804,
+              "rmse_percentage_points": 2.266519382668514,
+              "mae_available_spaces": 8.06755670168796,
+              "rmse_available_spaces": 10.199337222008312,
+              "daily_lag_coverage": 0.90625,
+              "weekly_lag_coverage": 0.73125
+            },
+            "BHMNCPRAN01": {
+              "n": 131,
+              "mae_percentage_points": 1.4399344118079054,
+              "rmse_percentage_points": 1.9098786217078192,
+              "mae_available_spaces": 8.639606470847431,
+              "rmse_available_spaces": 11.459271730246915,
+              "daily_lag_coverage": 0.7404580152671756,
+              "weekly_lag_coverage": 0.8625954198473282
+            },
+            "Broad Street": {
+              "n": 180,
+              "mae_percentage_points": 1.5183151092787681,
+              "rmse_percentage_points": 2.0407428104761145,
+              "mae_available_spaces": 10.4763742540235,
+              "rmse_available_spaces": 14.081125392285193,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Bull Ring": {
+              "n": 178,
+              "mae_percentage_points": 1.8410433733932379,
+              "rmse_percentage_points": 2.5978079790710393,
+              "mae_available_spaces": 56.20705418969555,
+              "rmse_available_spaces": 79.31107760103883,
+              "daily_lag_coverage": 0.9719101123595506,
+              "weekly_lag_coverage": 0.7865168539325843
+            },
+            "NIA Car Parks": {
+              "n": 79,
+              "mae_percentage_points": 0.8355335262904082,
+              "rmse_percentage_points": 1.05582412591469,
+              "mae_available_spaces": 10.594565113362377,
+              "rmse_available_spaces": 13.38784991659827,
+              "daily_lag_coverage": 0.7468354430379747,
+              "weekly_lag_coverage": 0.7721518987341772
+            },
+            "NIA South": {
+              "n": 79,
+              "mae_percentage_points": 1.1395518497267738,
+              "rmse_percentage_points": 1.4469631208749698,
+              "mae_available_spaces": 8.979668575846977,
+              "rmse_available_spaces": 11.402069392494761,
+              "daily_lag_coverage": 0.7468354430379747,
+              "weekly_lag_coverage": 0.7721518987341772
+            },
+            "Others-CCCPS105a": {
+              "n": 180,
+              "mae_percentage_points": 1.5220565675046447,
+              "rmse_percentage_points": 1.8630374901007731,
+              "mae_available_spaces": 30.578116441168312,
+              "rmse_available_spaces": 37.42842317612453,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS119a": {
+              "n": 180,
+              "mae_percentage_points": 0.9124716046383194,
+              "rmse_percentage_points": 1.2847129345487798,
+              "mae_available_spaces": 25.576579078012095,
+              "rmse_available_spaces": 36.0105035554023,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS133": {
+              "n": 180,
+              "mae_percentage_points": 1.6602148985935068,
+              "rmse_percentage_points": 2.1851906887133885,
+              "mae_available_spaces": 77.61504650924644,
+              "rmse_available_spaces": 102.15766469735091,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS135a": {
+              "n": 180,
+              "mae_percentage_points": 0.9036770108315197,
+              "rmse_percentage_points": 1.2164519241077651,
+              "mae_available_spaces": 35.08977833058791,
+              "rmse_available_spaces": 47.23482821310452,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS202": {
+              "n": 180,
+              "mae_percentage_points": 0.8815158681858516,
+              "rmse_percentage_points": 1.0769568413741428,
+              "mae_available_spaces": 25.89012104861846,
+              "rmse_available_spaces": 31.63022243115858,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS8": {
+              "n": 180,
+              "mae_percentage_points": 1.3212123584021966,
+              "rmse_percentage_points": 1.6779469420357582,
+              "mae_available_spaces": 17.46642737807704,
+              "rmse_available_spaces": 22.182458573712722,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Others-CCCPS98": {
+              "n": 180,
+              "mae_percentage_points": 1.320202741670778,
+              "rmse_percentage_points": 1.6806344946524474,
+              "mae_available_spaces": 40.965891074044244,
+              "rmse_available_spaces": 52.15008836906544,
+              "daily_lag_coverage": 0.9777777777777777,
+              "weekly_lag_coverage": 0.7833333333333333
+            },
+            "Shopping": {
+              "n": 178,
+              "mae_percentage_points": 1.1290538351177115,
+              "rmse_percentage_points": 1.4729594178292504,
+              "mae_available_spaces": 21.67783363426006,
+              "rmse_available_spaces": 28.28082082232161,
+              "daily_lag_coverage": 0.9719101123595506,
+              "weekly_lag_coverage": 0.7865168539325843
+            }
+          }
+        }
+      }
+    },
+    "60": {
+      "selected": "hist_gradient_boosting",
+      "test_scores": {
+        "persistence": {
+          "n": 4369,
+          "mae_percentage_points": 6.981366433694209,
+          "rmse_percentage_points": 9.936461481051754,
+          "mae_available_spaces": 96.75188830395972,
+          "rmse_available_spaces": 175.89860905744865,
+          "daily_lag_coverage": 0.9240100709544519,
+          "weekly_lag_coverage": 0.7415884641794461,
+          "per_lot": {
+            "BHMBCCMKT01": {
+              "n": 171,
+              "mae_percentage_points": 7.485785520994861,
+              "rmse_percentage_points": 8.831177113630593,
+              "mae_available_spaces": 43.19298245614035,
+              "rmse_available_spaces": 50.955891945648524,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMBCCPST01": {
+              "n": 171,
+              "mae_percentage_points": 8.740568561255927,
+              "rmse_percentage_points": 10.313353190150035,
+              "mae_available_spaces": 27.707602339181285,
+              "rmse_available_spaces": 32.693329612775614,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.6257309941520468
+            },
+            "BHMBCCSNH01": {
+              "n": 171,
+              "mae_percentage_points": 9.07212023879707,
+              "rmse_percentage_points": 11.5003056303916,
+              "mae_available_spaces": 78.29239766081871,
+              "rmse_available_spaces": 99.24763759027951,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.6374269005847953
+            },
+            "BHMBCCTHL01": {
+              "n": 63,
+              "mae_percentage_points": 16.672818998400395,
+              "rmse_percentage_points": 18.314916008218393,
+              "mae_available_spaces": 64.52380952380953,
+              "rmse_available_spaces": 70.87872495180518,
+              "daily_lag_coverage": 0.8888888888888888,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMBRCBRG01": {
+              "n": 129,
+              "mae_percentage_points": 17.58461892700898,
+              "rmse_percentage_points": 23.2384893548576,
+              "mae_available_spaces": 177.6046511627907,
+              "rmse_available_spaces": 234.70874248406176,
+              "daily_lag_coverage": 0.8604651162790697,
+              "weekly_lag_coverage": 0.7364341085271318
+            },
+            "BHMBRCBRG02": {
+              "n": 151,
+              "mae_percentage_points": 13.490742897711515,
+              "rmse_percentage_points": 16.326284416832742,
+              "mae_available_spaces": 161.0794701986755,
+              "rmse_available_spaces": 194.93583593698295,
+              "daily_lag_coverage": 0.9139072847682119,
+              "weekly_lag_coverage": 0.8013245033112583
+            },
+            "BHMBRCBRG03": {
+              "n": 170,
+              "mae_percentage_points": 6.9909235779117305,
+              "rmse_percentage_points": 7.908392768111383,
+              "mae_available_spaces": 59.35294117647059,
+              "rmse_available_spaces": 67.14225460126563,
+              "daily_lag_coverage": 0.9705882352941176,
+              "weekly_lag_coverage": 0.7764705882352941
+            },
+            "BHMBRTARC01": {
+              "n": 75,
+              "mae_percentage_points": 1.2419354838709675,
+              "rmse_percentage_points": 1.5442372705747387,
+              "mae_available_spaces": 6.159999999999999,
+              "rmse_available_spaces": 7.659416862050704,
+              "daily_lag_coverage": 0.5866666666666667,
+              "weekly_lag_coverage": 0.0
+            },
+            "BHMEURBRD01": {
+              "n": 171,
+              "mae_percentage_points": 6.956575836755008,
+              "rmse_percentage_points": 9.724972504217632,
+              "mae_available_spaces": 32.69590643274854,
+              "rmse_available_spaces": 45.70737076982287,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMEURBRD02": {
+              "n": 171,
+              "mae_percentage_points": 5.967570441254652,
+              "rmse_percentage_points": 10.88453065537693,
+              "mae_available_spaces": 13.128654970760234,
+              "rmse_available_spaces": 23.945967441829243,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMMBMMBX01": {
+              "n": 169,
+              "mae_percentage_points": 7.106620845283929,
+              "rmse_percentage_points": 8.073361319371044,
+              "mae_available_spaces": 48.82248520710059,
+              "rmse_available_spaces": 55.46399226407907,
+              "daily_lag_coverage": 0.9704142011834319,
+              "weekly_lag_coverage": 0.7810650887573964
+            },
+            "BHMNCPHST01": {
+              "n": 166,
+              "mae_percentage_points": 6.926706827309237,
+              "rmse_percentage_points": 8.525603222523216,
+              "mae_available_spaces": 83.12048192771084,
+              "rmse_available_spaces": 102.30723867027861,
+              "daily_lag_coverage": 0.9216867469879518,
+              "weekly_lag_coverage": 0.7469879518072289
+            },
+            "BHMNCPLDH01": {
+              "n": 161,
+              "mae_percentage_points": 6.63216011042098,
+              "rmse_percentage_points": 8.564890200428001,
+              "mae_available_spaces": 47.75155279503105,
+              "rmse_available_spaces": 61.66720944308162,
+              "daily_lag_coverage": 0.8944099378881988,
+              "weekly_lag_coverage": 0.6211180124223602
+            },
+            "BHMNCPNHS01": {
+              "n": 123,
+              "mae_percentage_points": 7.611382113821138,
+              "rmse_percentage_points": 12.092637012608094,
+              "mae_available_spaces": 38.05691056910569,
+              "rmse_available_spaces": 60.46318506304047,
+              "daily_lag_coverage": 0.7398373983739838,
+              "weekly_lag_coverage": 0.7642276422764228
+            },
+            "BHMNCPNST01": {
+              "n": 160,
+              "mae_percentage_points": 3.7938144329896906,
+              "rmse_percentage_points": 4.818801964740331,
+              "mae_available_spaces": 18.4,
+              "rmse_available_spaces": 23.3711895289906,
+              "daily_lag_coverage": 0.90625,
+              "weekly_lag_coverage": 0.7375
+            },
+            "BHMNCPPLS01": {
+              "n": 154,
+              "mae_percentage_points": 6.886002886002886,
+              "rmse_percentage_points": 8.04488769676441,
+              "mae_available_spaces": 30.98701298701299,
+              "rmse_available_spaces": 36.20199463543985,
+              "daily_lag_coverage": 0.8766233766233766,
+              "weekly_lag_coverage": 0.6948051948051948
+            },
+            "BHMNCPRAN01": {
+              "n": 133,
+              "mae_percentage_points": 5.794486215538847,
+              "rmse_percentage_points": 8.953094143191063,
+              "mae_available_spaces": 34.766917293233085,
+              "rmse_available_spaces": 53.718564859146376,
+              "daily_lag_coverage": 0.6992481203007519,
+              "weekly_lag_coverage": 0.8195488721804511
+            },
+            "Broad Street": {
+              "n": 171,
+              "mae_percentage_points": 6.4191880667853205,
+              "rmse_percentage_points": 9.835335175880656,
+              "mae_available_spaces": 44.29239766081871,
+              "rmse_available_spaces": 67.86381271357654,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Bull Ring": {
+              "n": 171,
+              "mae_percentage_points": 11.394218705405287,
+              "rmse_percentage_points": 14.426686415451671,
+              "mae_available_spaces": 347.8654970760234,
+              "rmse_available_spaces": 440.4467362637395,
+              "daily_lag_coverage": 0.9590643274853801,
+              "weekly_lag_coverage": 0.7719298245614035
+            },
+            "NIA Car Parks": {
+              "n": 75,
+              "mae_percentage_points": 1.9453207150368035,
+              "rmse_percentage_points": 2.594113805917401,
+              "mae_available_spaces": 24.666666666666668,
+              "rmse_available_spaces": 32.893363059032644,
+              "daily_lag_coverage": 0.7466666666666667,
+              "weekly_lag_coverage": 0.7733333333333333
+            },
+            "NIA South": {
+              "n": 75,
+              "mae_percentage_points": 3.0862944162436547,
+              "rmse_percentage_points": 4.0466649345601615,
+              "mae_available_spaces": 24.32,
+              "rmse_available_spaces": 31.887719684334073,
+              "daily_lag_coverage": 0.7466666666666667,
+              "weekly_lag_coverage": 0.7733333333333333
+            },
+            "Others-CCCPS105a": {
+              "n": 171,
+              "mae_percentage_points": 6.085771921091928,
+              "rmse_percentage_points": 6.88164607428026,
+              "mae_available_spaces": 122.26315789473684,
+              "rmse_available_spaces": 138.25226963229042,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS119a": {
+              "n": 171,
+              "mae_percentage_points": 1.521969986209429,
+              "rmse_percentage_points": 2.1931315172169406,
+              "mae_available_spaces": 42.6608187134503,
+              "rmse_available_spaces": 61.473476427590846,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS133": {
+              "n": 171,
+              "mae_percentage_points": 9.310441880101322,
+              "rmse_percentage_points": 11.181697675198398,
+              "mae_available_spaces": 435.2631578947368,
+              "rmse_available_spaces": 522.7443663155251,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS135a": {
+              "n": 171,
+              "mae_percentage_points": 6.636816954395603,
+              "rmse_percentage_points": 8.844755773402253,
+              "mae_available_spaces": 257.7076023391813,
+              "rmse_available_spaces": 343.4418666812095,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS202": {
+              "n": 171,
+              "mae_percentage_points": 3.091430767362169,
+              "rmse_percentage_points": 4.055801496224875,
+              "mae_available_spaces": 90.79532163742691,
+              "rmse_available_spaces": 119.1188899441246,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS8": {
+              "n": 171,
+              "mae_percentage_points": 5.84397200767931,
+              "rmse_percentage_points": 6.8203519917226965,
+              "mae_available_spaces": 77.25730994152046,
+              "rmse_available_spaces": 90.16505333057405,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS98": {
+              "n": 171,
+              "mae_percentage_points": 2.3291928392255747,
+              "rmse_percentage_points": 2.804130376436406,
+              "mae_available_spaces": 72.27485380116958,
+              "rmse_available_spaces": 87.01216558082167,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Shopping": {
+              "n": 171,
+              "mae_percentage_points": 6.768701267056531,
+              "rmse_percentage_points": 8.398745203707024,
+              "mae_available_spaces": 129.95906432748538,
+              "rmse_available_spaces": 161.25590791117486,
+              "daily_lag_coverage": 0.9590643274853801,
+              "weekly_lag_coverage": 0.7719298245614035
+            }
+          }
+        },
+        "daily": {
+          "n": 4369,
+          "mae_percentage_points": 13.56997451338324,
+          "rmse_percentage_points": 19.842558767628034,
+          "mae_available_spaces": 167.82055390249485,
+          "rmse_available_spaces": 293.84086450104417,
+          "daily_lag_coverage": 0.9240100709544519,
+          "weekly_lag_coverage": 0.7415884641794461,
+          "per_lot": {
+            "BHMBCCMKT01": {
+              "n": 171,
+              "mae_percentage_points": 13.517184063567353,
+              "rmse_percentage_points": 17.96996372303075,
+              "mae_available_spaces": 77.99415204678363,
+              "rmse_available_spaces": 103.68669068188744,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMBCCPST01": {
+              "n": 171,
+              "mae_percentage_points": 16.5107827402365,
+              "rmse_percentage_points": 21.684179215145342,
+              "mae_available_spaces": 52.33918128654971,
+              "rmse_available_spaces": 68.73884811201074,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.6257309941520468
+            },
+            "BHMBCCSNH01": {
+              "n": 171,
+              "mae_percentage_points": 15.521131914374582,
+              "rmse_percentage_points": 20.869402464954693,
+              "mae_available_spaces": 133.94736842105263,
+              "rmse_available_spaces": 180.10294327255897,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.6374269005847953
+            },
+            "BHMBCCTHL01": {
+              "n": 63,
+              "mae_percentage_points": 16.2421557770395,
+              "rmse_percentage_points": 19.53576043565574,
+              "mae_available_spaces": 62.85714285714286,
+              "rmse_available_spaces": 75.6033928859877,
+              "daily_lag_coverage": 0.8888888888888888,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMBRCBRG01": {
+              "n": 129,
+              "mae_percentage_points": 18.94696446388825,
+              "rmse_percentage_points": 25.759235827292077,
+              "mae_available_spaces": 191.36434108527132,
+              "rmse_available_spaces": 260.16828185565,
+              "daily_lag_coverage": 0.8604651162790697,
+              "weekly_lag_coverage": 0.7364341085271318
+            },
+            "BHMBRCBRG02": {
+              "n": 151,
+              "mae_percentage_points": 14.994952688386746,
+              "rmse_percentage_points": 18.31043408465065,
+              "mae_available_spaces": 179.03973509933775,
+              "rmse_available_spaces": 218.62658297072878,
+              "daily_lag_coverage": 0.9139072847682119,
+              "weekly_lag_coverage": 0.8013245033112583
+            },
+            "BHMBRCBRG03": {
+              "n": 170,
+              "mae_percentage_points": 11.989884292939792,
+              "rmse_percentage_points": 13.952399780608264,
+              "mae_available_spaces": 101.79411764705883,
+              "rmse_available_spaces": 118.45587413736415,
+              "daily_lag_coverage": 0.9705882352941176,
+              "weekly_lag_coverage": 0.7764705882352941
+            },
+            "BHMBRTARC01": {
+              "n": 75,
+              "mae_percentage_points": 1.973118279569893,
+              "rmse_percentage_points": 2.621484647125785,
+              "mae_available_spaces": 9.786666666666669,
+              "rmse_available_spaces": 13.002563849743893,
+              "daily_lag_coverage": 0.5866666666666667,
+              "weekly_lag_coverage": 0.0
+            },
+            "BHMEURBRD01": {
+              "n": 171,
+              "mae_percentage_points": 22.823192733607065,
+              "rmse_percentage_points": 30.652728584185905,
+              "mae_available_spaces": 107.26900584795321,
+              "rmse_available_spaces": 144.06782434567376,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMEURBRD02": {
+              "n": 171,
+              "mae_percentage_points": 29.362041467304625,
+              "rmse_percentage_points": 38.8522131440801,
+              "mae_available_spaces": 64.59649122807018,
+              "rmse_available_spaces": 85.47486891697622,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMMBMMBX01": {
+              "n": 169,
+              "mae_percentage_points": 11.43467438395218,
+              "rmse_percentage_points": 15.239289444898038,
+              "mae_available_spaces": 78.55621301775147,
+              "rmse_available_spaces": 104.69391848644952,
+              "daily_lag_coverage": 0.9704142011834319,
+              "weekly_lag_coverage": 0.7810650887573964
+            },
+            "BHMNCPHST01": {
+              "n": 166,
+              "mae_percentage_points": 12.673192771084338,
+              "rmse_percentage_points": 17.398254376653778,
+              "mae_available_spaces": 152.07831325301206,
+              "rmse_available_spaces": 208.77905251984535,
+              "daily_lag_coverage": 0.9216867469879518,
+              "weekly_lag_coverage": 0.7469879518072289
+            },
+            "BHMNCPLDH01": {
+              "n": 161,
+              "mae_percentage_points": 16.999654934437544,
+              "rmse_percentage_points": 22.98631895744185,
+              "mae_available_spaces": 122.3975155279503,
+              "rmse_available_spaces": 165.5014964935813,
+              "daily_lag_coverage": 0.8944099378881988,
+              "weekly_lag_coverage": 0.6211180124223602
+            },
+            "BHMNCPNHS01": {
+              "n": 123,
+              "mae_percentage_points": 17.321951219512194,
+              "rmse_percentage_points": 22.4611172611223,
+              "mae_available_spaces": 86.60975609756098,
+              "rmse_available_spaces": 112.30558630561151,
+              "daily_lag_coverage": 0.7398373983739838,
+              "weekly_lag_coverage": 0.7642276422764228
+            },
+            "BHMNCPNST01": {
+              "n": 160,
+              "mae_percentage_points": 9.653350515463918,
+              "rmse_percentage_points": 11.592220813011506,
+              "mae_available_spaces": 46.81875,
+              "rmse_available_spaces": 56.22227094310581,
+              "daily_lag_coverage": 0.90625,
+              "weekly_lag_coverage": 0.7375
+            },
+            "BHMNCPPLS01": {
+              "n": 154,
+              "mae_percentage_points": 9.626262626262626,
+              "rmse_percentage_points": 12.420883178945271,
+              "mae_available_spaces": 43.31818181818182,
+              "rmse_available_spaces": 55.89397430525372,
+              "daily_lag_coverage": 0.8766233766233766,
+              "weekly_lag_coverage": 0.6948051948051948
+            },
+            "BHMNCPRAN01": {
+              "n": 133,
+              "mae_percentage_points": 21.047619047619047,
+              "rmse_percentage_points": 29.94898196045796,
+              "mae_available_spaces": 126.28571428571429,
+              "rmse_available_spaces": 179.69389176274777,
+              "daily_lag_coverage": 0.6992481203007519,
+              "weekly_lag_coverage": 0.8195488721804511
+            },
+            "Broad Street": {
+              "n": 171,
+              "mae_percentage_points": 23.996101364522417,
+              "rmse_percentage_points": 32.911753853525205,
+              "mae_available_spaces": 165.57309941520467,
+              "rmse_available_spaces": 227.0911015893239,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Bull Ring": {
+              "n": 171,
+              "mae_percentage_points": 13.560623909374922,
+              "rmse_percentage_points": 17.171635245749748,
+              "mae_available_spaces": 414.0058479532164,
+              "rmse_available_spaces": 524.2500240527398,
+              "daily_lag_coverage": 0.9590643274853801,
+              "weekly_lag_coverage": 0.7719298245614035
+            },
+            "NIA Car Parks": {
+              "n": 75,
+              "mae_percentage_points": 3.684542586750789,
+              "rmse_percentage_points": 4.637438566677947,
+              "mae_available_spaces": 46.720000000000006,
+              "rmse_available_spaces": 58.802721025476366,
+              "daily_lag_coverage": 0.7466666666666667,
+              "weekly_lag_coverage": 0.7733333333333333
+            },
+            "NIA South": {
+              "n": 75,
+              "mae_percentage_points": 5.910321489001692,
+              "rmse_percentage_points": 7.342311032249138,
+              "mae_available_spaces": 46.57333333333333,
+              "rmse_available_spaces": 57.85741093412321,
+              "daily_lag_coverage": 0.7466666666666667,
+              "weekly_lag_coverage": 0.7733333333333333
+            },
+            "Others-CCCPS105a": {
+              "n": 171,
+              "mae_percentage_points": 7.84277767589706,
+              "rmse_percentage_points": 10.222475999575414,
+              "mae_available_spaces": 157.56140350877192,
+              "rmse_available_spaces": 205.36954283147006,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS119a": {
+              "n": 171,
+              "mae_percentage_points": 4.290515800739809,
+              "rmse_percentage_points": 8.671645367431205,
+              "mae_available_spaces": 120.26315789473685,
+              "rmse_available_spaces": 243.0662196490967,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS133": {
+              "n": 171,
+              "mae_percentage_points": 10.958501422897708,
+              "rmse_percentage_points": 13.509177580689872,
+              "mae_available_spaces": 512.3099415204679,
+              "rmse_available_spaces": 631.5540518972515,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS135a": {
+              "n": 171,
+              "mae_percentage_points": 17.160723079911985,
+              "rmse_percentage_points": 22.688802892928774,
+              "mae_available_spaces": 666.3508771929825,
+              "rmse_available_spaces": 881.0062163324242,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS202": {
+              "n": 171,
+              "mae_percentage_points": 6.90046532743162,
+              "rmse_percentage_points": 9.015620791491388,
+              "mae_available_spaces": 202.66666666666669,
+              "rmse_available_spaces": 264.78878264610205,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS8": {
+              "n": 171,
+              "mae_percentage_points": 7.558545885641992,
+              "rmse_percentage_points": 9.313308496289288,
+              "mae_available_spaces": 99.92397660818715,
+              "rmse_available_spaces": 123.1219383209444,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS98": {
+              "n": 171,
+              "mae_percentage_points": 6.091068255018253,
+              "rmse_percentage_points": 8.837056323581203,
+              "mae_available_spaces": 189.00584795321637,
+              "rmse_available_spaces": 274.2138577207247,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Shopping": {
+              "n": 171,
+              "mae_percentage_points": 13.96259746588694,
+              "rmse_percentage_points": 19.179692178304105,
+              "mae_available_spaces": 268.08187134502924,
+              "rmse_available_spaces": 368.2500898234388,
+              "daily_lag_coverage": 0.9590643274853801,
+              "weekly_lag_coverage": 0.7719298245614035
+            }
+          }
+        },
+        "weekly": {
+          "n": 4369,
+          "mae_percentage_points": 8.54999747518768,
+          "rmse_percentage_points": 11.786773586910378,
+          "mae_available_spaces": 118.0308995193408,
+          "rmse_available_spaces": 208.41336825365718,
+          "daily_lag_coverage": 0.9240100709544519,
+          "weekly_lag_coverage": 0.7415884641794461,
+          "per_lot": {
+            "BHMBCCMKT01": {
+              "n": 171,
+              "mae_percentage_points": 8.385782480464593,
+              "rmse_percentage_points": 9.998940852214528,
+              "mae_available_spaces": 48.385964912280706,
+              "rmse_available_spaces": 57.69388871727782,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMBCCPST01": {
+              "n": 171,
+              "mae_percentage_points": 11.34908775619385,
+              "rmse_percentage_points": 14.93289801705753,
+              "mae_available_spaces": 35.9766081871345,
+              "rmse_available_spaces": 47.33728671407237,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.6257309941520468
+            },
+            "BHMBCCSNH01": {
+              "n": 171,
+              "mae_percentage_points": 9.368244868641282,
+              "rmse_percentage_points": 12.288151301699937,
+              "mae_available_spaces": 80.84795321637426,
+              "rmse_available_spaces": 106.04674573367046,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.6374269005847953
+            },
+            "BHMBCCTHL01": {
+              "n": 63,
+              "mae_percentage_points": 17.464419014806612,
+              "rmse_percentage_points": 19.560158120028838,
+              "mae_available_spaces": 67.5873015873016,
+              "rmse_available_spaces": 75.6978119245116,
+              "daily_lag_coverage": 0.8888888888888888,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMBRCBRG01": {
+              "n": 129,
+              "mae_percentage_points": 17.936142451454447,
+              "rmse_percentage_points": 24.40317044193814,
+              "mae_available_spaces": 181.15503875968992,
+              "rmse_available_spaces": 246.4720214635752,
+              "daily_lag_coverage": 0.8604651162790697,
+              "weekly_lag_coverage": 0.7364341085271318
+            },
+            "BHMBRCBRG02": {
+              "n": 151,
+              "mae_percentage_points": 12.881182956726235,
+              "rmse_percentage_points": 15.775192605610917,
+              "mae_available_spaces": 153.80132450331126,
+              "rmse_available_spaces": 188.35579971099432,
+              "daily_lag_coverage": 0.9139072847682119,
+              "weekly_lag_coverage": 0.8013245033112583
+            },
+            "BHMBRCBRG03": {
+              "n": 170,
+              "mae_percentage_points": 8.429986835723689,
+              "rmse_percentage_points": 10.280422169651418,
+              "mae_available_spaces": 71.57058823529412,
+              "rmse_available_spaces": 87.28078422034055,
+              "daily_lag_coverage": 0.9705882352941176,
+              "weekly_lag_coverage": 0.7764705882352941
+            },
+            "BHMBRTARC01": {
+              "n": 75,
+              "mae_percentage_points": 1.2419354838709675,
+              "rmse_percentage_points": 1.5442372705747387,
+              "mae_available_spaces": 6.159999999999999,
+              "rmse_available_spaces": 7.659416862050704,
+              "daily_lag_coverage": 0.5866666666666667,
+              "weekly_lag_coverage": 0.0
+            },
+            "BHMEURBRD01": {
+              "n": 171,
+              "mae_percentage_points": 9.42515864128406,
+              "rmse_percentage_points": 12.41215802824646,
+              "mae_available_spaces": 44.29824561403509,
+              "rmse_available_spaces": 58.33714273275836,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMEURBRD02": {
+              "n": 171,
+              "mae_percentage_points": 10.002658160552897,
+              "rmse_percentage_points": 14.24034563541742,
+              "mae_available_spaces": 22.005847953216374,
+              "rmse_available_spaces": 31.328760397918323,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMMBMMBX01": {
+              "n": 169,
+              "mae_percentage_points": 7.990318940940372,
+              "rmse_percentage_points": 10.204910654468955,
+              "mae_available_spaces": 54.89349112426036,
+              "rmse_available_spaces": 70.10773619620173,
+              "daily_lag_coverage": 0.9704142011834319,
+              "weekly_lag_coverage": 0.7810650887573964
+            },
+            "BHMNCPHST01": {
+              "n": 166,
+              "mae_percentage_points": 7.3343373493975905,
+              "rmse_percentage_points": 9.215437073473723,
+              "mae_available_spaces": 88.01204819277109,
+              "rmse_available_spaces": 110.58524488168469,
+              "daily_lag_coverage": 0.9216867469879518,
+              "weekly_lag_coverage": 0.7469879518072289
+            },
+            "BHMNCPLDH01": {
+              "n": 161,
+              "mae_percentage_points": 7.9977570738440305,
+              "rmse_percentage_points": 9.850851008185092,
+              "mae_available_spaces": 57.58385093167702,
+              "rmse_available_spaces": 70.92612725893267,
+              "daily_lag_coverage": 0.8944099378881988,
+              "weekly_lag_coverage": 0.6211180124223602
+            },
+            "BHMNCPNHS01": {
+              "n": 123,
+              "mae_percentage_points": 9.977235772357723,
+              "rmse_percentage_points": 14.20014885986328,
+              "mae_available_spaces": 49.886178861788615,
+              "rmse_available_spaces": 71.0007442993164,
+              "daily_lag_coverage": 0.7398373983739838,
+              "weekly_lag_coverage": 0.7642276422764228
+            },
+            "BHMNCPNST01": {
+              "n": 160,
+              "mae_percentage_points": 6.533505154639175,
+              "rmse_percentage_points": 7.941089291723278,
+              "mae_available_spaces": 31.687499999999996,
+              "rmse_available_spaces": 38.5142830648579,
+              "daily_lag_coverage": 0.90625,
+              "weekly_lag_coverage": 0.7375
+            },
+            "BHMNCPPLS01": {
+              "n": 154,
+              "mae_percentage_points": 7.992784992784992,
+              "rmse_percentage_points": 9.479529094921954,
+              "mae_available_spaces": 35.967532467532465,
+              "rmse_available_spaces": 42.657880927148796,
+              "daily_lag_coverage": 0.8766233766233766,
+              "weekly_lag_coverage": 0.6948051948051948
+            },
+            "BHMNCPRAN01": {
+              "n": 133,
+              "mae_percentage_points": 9.339598997493734,
+              "rmse_percentage_points": 12.192954057773315,
+              "mae_available_spaces": 56.037593984962406,
+              "rmse_available_spaces": 73.1577243466399,
+              "daily_lag_coverage": 0.6992481203007519,
+              "weekly_lag_coverage": 0.8195488721804511
+            },
+            "Broad Street": {
+              "n": 171,
+              "mae_percentage_points": 8.721078057462497,
+              "rmse_percentage_points": 12.081890811187293,
+              "mae_available_spaces": 60.175438596491226,
+              "rmse_available_spaces": 83.36504659719232,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Bull Ring": {
+              "n": 171,
+              "mae_percentage_points": 11.688052974449443,
+              "rmse_percentage_points": 14.95992793926321,
+              "mae_available_spaces": 356.8362573099415,
+              "rmse_available_spaces": 456.72659998570583,
+              "daily_lag_coverage": 0.9590643274853801,
+              "weekly_lag_coverage": 0.7719298245614035
+            },
+            "NIA Car Parks": {
+              "n": 75,
+              "mae_percentage_points": 2.844374342797056,
+              "rmse_percentage_points": 3.4072443101288736,
+              "mae_available_spaces": 36.06666666666666,
+              "rmse_available_spaces": 43.20385785243412,
+              "daily_lag_coverage": 0.7466666666666667,
+              "weekly_lag_coverage": 0.7733333333333333
+            },
+            "NIA South": {
+              "n": 75,
+              "mae_percentage_points": 4.715736040609137,
+              "rmse_percentage_points": 5.771921824942535,
+              "mae_available_spaces": 37.16,
+              "rmse_available_spaces": 45.48274398054717,
+              "daily_lag_coverage": 0.7466666666666667,
+              "weekly_lag_coverage": 0.7733333333333333
+            },
+            "Others-CCCPS105a": {
+              "n": 171,
+              "mae_percentage_points": 6.211230748182885,
+              "rmse_percentage_points": 7.680551416433415,
+              "mae_available_spaces": 124.78362573099416,
+              "rmse_available_spaces": 154.3022779561473,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS119a": {
+              "n": 171,
+              "mae_percentage_points": 8.135185150413195,
+              "rmse_percentage_points": 13.004411523216291,
+              "mae_available_spaces": 228.02923976608187,
+              "rmse_available_spaces": 364.5136549957526,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS133": {
+              "n": 171,
+              "mae_percentage_points": 9.396128467335897,
+              "rmse_percentage_points": 11.531453171964303,
+              "mae_available_spaces": 439.2690058479532,
+              "rmse_available_spaces": 539.0954357893312,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS135a": {
+              "n": 171,
+              "mae_percentage_points": 6.905494485634638,
+              "rmse_percentage_points": 8.872248641167353,
+              "mae_available_spaces": 268.140350877193,
+              "rmse_available_spaces": 344.5094147365283,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS202": {
+              "n": 171,
+              "mae_percentage_points": 3.47571914691962,
+              "rmse_percentage_points": 4.624875222864832,
+              "mae_available_spaces": 102.08187134502924,
+              "rmse_available_spaces": 135.8325852955401,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS8": {
+              "n": 171,
+              "mae_percentage_points": 6.616326494501508,
+              "rmse_percentage_points": 8.027728118607055,
+              "mae_available_spaces": 87.46783625730994,
+              "rmse_available_spaces": 106.12656572798525,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS98": {
+              "n": 171,
+              "mae_percentage_points": 7.836785001498267,
+              "rmse_percentage_points": 11.526702635252002,
+              "mae_available_spaces": 243.17543859649123,
+              "rmse_available_spaces": 357.67358277186963,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Shopping": {
+              "n": 171,
+              "mae_percentage_points": 7.053179824561403,
+              "rmse_percentage_points": 8.79643866667513,
+              "mae_available_spaces": 135.42105263157893,
+              "rmse_available_spaces": 168.89162240016248,
+              "daily_lag_coverage": 0.9590643274853801,
+              "weekly_lag_coverage": 0.7719298245614035
+            }
+          }
+        },
+        "hist_gradient_boosting": {
+          "n": 4369,
+          "mae_percentage_points": 2.8308167978791614,
+          "rmse_percentage_points": 4.05111240936771,
+          "mae_available_spaces": 37.604512867542354,
+          "rmse_available_spaces": 68.3022667349566,
+          "daily_lag_coverage": 0.9240100709544519,
+          "weekly_lag_coverage": 0.7415884641794461,
+          "per_lot": {
+            "BHMBCCMKT01": {
+              "n": 171,
+              "mae_percentage_points": 3.013012359753227,
+              "rmse_percentage_points": 3.7451361149644375,
+              "mae_available_spaces": 17.38508131577612,
+              "rmse_available_spaces": 21.609435383344806,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMBCCPST01": {
+              "n": 171,
+              "mae_percentage_points": 3.7108955717920344,
+              "rmse_percentage_points": 4.8292307172499065,
+              "mae_available_spaces": 11.763538962580748,
+              "rmse_available_spaces": 15.308661373682202,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.6257309941520468
+            },
+            "BHMBCCSNH01": {
+              "n": 171,
+              "mae_percentage_points": 3.0257592341127566,
+              "rmse_percentage_points": 4.011900647881884,
+              "mae_available_spaces": 26.11230219039309,
+              "rmse_available_spaces": 34.62270259122066,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.6374269005847953
+            },
+            "BHMBCCTHL01": {
+              "n": 63,
+              "mae_percentage_points": 6.531279193934262,
+              "rmse_percentage_points": 8.22738782078786,
+              "mae_available_spaces": 25.276050480525594,
+              "rmse_available_spaces": 31.839990866449018,
+              "daily_lag_coverage": 0.8888888888888888,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMBRCBRG01": {
+              "n": 129,
+              "mae_percentage_points": 7.003017968478532,
+              "rmse_percentage_points": 9.914171463510712,
+              "mae_available_spaces": 70.73048148163318,
+              "rmse_available_spaces": 100.1331317814582,
+              "daily_lag_coverage": 0.8604651162790697,
+              "weekly_lag_coverage": 0.7364341085271318
+            },
+            "BHMBRCBRG02": {
+              "n": 151,
+              "mae_percentage_points": 3.900197629103114,
+              "rmse_percentage_points": 5.461938815625868,
+              "mae_available_spaces": 46.56835969149118,
+              "rmse_available_spaces": 65.21554945857287,
+              "daily_lag_coverage": 0.9139072847682119,
+              "weekly_lag_coverage": 0.8013245033112583
+            },
+            "BHMBRCBRG03": {
+              "n": 170,
+              "mae_percentage_points": 2.4775513157262163,
+              "rmse_percentage_points": 3.179862777841524,
+              "mae_available_spaces": 21.034410670515577,
+              "rmse_available_spaces": 26.99703498387454,
+              "daily_lag_coverage": 0.9705882352941176,
+              "weekly_lag_coverage": 0.7764705882352941
+            },
+            "BHMBRTARC01": {
+              "n": 75,
+              "mae_percentage_points": 4.5218913923931225,
+              "rmse_percentage_points": 5.268337641405552,
+              "mae_available_spaces": 22.428581306269887,
+              "rmse_available_spaces": 26.130954701371536,
+              "daily_lag_coverage": 0.5866666666666667,
+              "weekly_lag_coverage": 0.0
+            },
+            "BHMEURBRD01": {
+              "n": 171,
+              "mae_percentage_points": 2.747088380845189,
+              "rmse_percentage_points": 3.6029525172928776,
+              "mae_available_spaces": 12.911315389972389,
+              "rmse_available_spaces": 16.933876831276525,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMEURBRD02": {
+              "n": 171,
+              "mae_percentage_points": 2.8528880245601407,
+              "rmse_percentage_points": 3.9083838647080134,
+              "mae_available_spaces": 6.27635365403231,
+              "rmse_available_spaces": 8.59844450235763,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "BHMMBMMBX01": {
+              "n": 169,
+              "mae_percentage_points": 3.4587075944309813,
+              "rmse_percentage_points": 4.520182098887545,
+              "mae_available_spaces": 23.761321173740843,
+              "rmse_available_spaces": 31.05365101935744,
+              "daily_lag_coverage": 0.9704142011834319,
+              "weekly_lag_coverage": 0.7810650887573964
+            },
+            "BHMNCPHST01": {
+              "n": 166,
+              "mae_percentage_points": 2.0717003768396016,
+              "rmse_percentage_points": 2.7630671623578995,
+              "mae_available_spaces": 24.86040452207522,
+              "rmse_available_spaces": 33.156805948294796,
+              "daily_lag_coverage": 0.9216867469879518,
+              "weekly_lag_coverage": 0.7469879518072289
+            },
+            "BHMNCPLDH01": {
+              "n": 161,
+              "mae_percentage_points": 1.8725350644665228,
+              "rmse_percentage_points": 2.3720374226788854,
+              "mae_available_spaces": 13.482252464158965,
+              "rmse_available_spaces": 17.078669443287975,
+              "daily_lag_coverage": 0.8944099378881988,
+              "weekly_lag_coverage": 0.6211180124223602
+            },
+            "BHMNCPNHS01": {
+              "n": 123,
+              "mae_percentage_points": 2.8825268324501567,
+              "rmse_percentage_points": 4.120690922595692,
+              "mae_available_spaces": 14.412634162250784,
+              "rmse_available_spaces": 20.60345461297846,
+              "daily_lag_coverage": 0.7398373983739838,
+              "weekly_lag_coverage": 0.7642276422764228
+            },
+            "BHMNCPNST01": {
+              "n": 160,
+              "mae_percentage_points": 3.008319828433159,
+              "rmse_percentage_points": 3.9617243717221404,
+              "mae_available_spaces": 14.590351167900822,
+              "rmse_available_spaces": 19.214363202852383,
+              "daily_lag_coverage": 0.90625,
+              "weekly_lag_coverage": 0.7375
+            },
+            "BHMNCPPLS01": {
+              "n": 154,
+              "mae_percentage_points": 2.9440323711115366,
+              "rmse_percentage_points": 3.9161584626165205,
+              "mae_available_spaces": 13.248145670001916,
+              "rmse_available_spaces": 17.622713081774343,
+              "daily_lag_coverage": 0.8766233766233766,
+              "weekly_lag_coverage": 0.6948051948051948
+            },
+            "BHMNCPRAN01": {
+              "n": 133,
+              "mae_percentage_points": 2.201132971959643,
+              "rmse_percentage_points": 2.8624950156531694,
+              "mae_available_spaces": 13.206797831757859,
+              "rmse_available_spaces": 17.174970093919015,
+              "daily_lag_coverage": 0.6992481203007519,
+              "weekly_lag_coverage": 0.8195488721804511
+            },
+            "Broad Street": {
+              "n": 171,
+              "mae_percentage_points": 2.3954086596072206,
+              "rmse_percentage_points": 3.1940581279218137,
+              "mae_available_spaces": 16.528319751289825,
+              "rmse_available_spaces": 22.039001082660516,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Bull Ring": {
+              "n": 171,
+              "mae_percentage_points": 3.636766853404017,
+              "rmse_percentage_points": 5.341876482332101,
+              "mae_available_spaces": 111.03049203442464,
+              "rmse_available_spaces": 163.08748900559905,
+              "daily_lag_coverage": 0.9590643274853801,
+              "weekly_lag_coverage": 0.7719298245614035
+            },
+            "NIA Car Parks": {
+              "n": 75,
+              "mae_percentage_points": 1.5050668126751305,
+              "rmse_percentage_points": 1.885676793225592,
+              "mae_available_spaces": 19.084247184720656,
+              "rmse_available_spaces": 23.910381738100508,
+              "daily_lag_coverage": 0.7466666666666667,
+              "weekly_lag_coverage": 0.7733333333333333
+            },
+            "NIA South": {
+              "n": 75,
+              "mae_percentage_points": 1.940498810132901,
+              "rmse_percentage_points": 2.4518859446174126,
+              "mae_available_spaces": 15.29113062384726,
+              "rmse_available_spaces": 19.320861243585213,
+              "daily_lag_coverage": 0.7466666666666667,
+              "weekly_lag_coverage": 0.7733333333333333
+            },
+            "Others-CCCPS105a": {
+              "n": 171,
+              "mae_percentage_points": 2.6414186591965887,
+              "rmse_percentage_points": 3.1553715269791733,
+              "mae_available_spaces": 53.06610086325947,
+              "rmse_available_spaces": 63.39141397701159,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS119a": {
+              "n": 171,
+              "mae_percentage_points": 1.7333938438752376,
+              "rmse_percentage_points": 2.3719331326352666,
+              "mae_available_spaces": 48.587029443822914,
+              "rmse_available_spaces": 66.48528570776652,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS133": {
+              "n": 171,
+              "mae_percentage_points": 3.238677676854451,
+              "rmse_percentage_points": 4.392351803941697,
+              "mae_available_spaces": 151.4081813929456,
+              "rmse_available_spaces": 205.3424468342743,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS135a": {
+              "n": 171,
+              "mae_percentage_points": 1.5728536137017868,
+              "rmse_percentage_points": 2.1187588269466207,
+              "mae_available_spaces": 61.07390582004038,
+              "rmse_available_spaces": 82.27140525033728,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS202": {
+              "n": 171,
+              "mae_percentage_points": 1.5068584905115268,
+              "rmse_percentage_points": 1.8047728668718332,
+              "mae_available_spaces": 44.25643386632354,
+              "rmse_available_spaces": 53.00617910002574,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS8": {
+              "n": 171,
+              "mae_percentage_points": 2.397380793399647,
+              "rmse_percentage_points": 2.9798080175669415,
+              "mae_available_spaces": 31.693374088743337,
+              "rmse_available_spaces": 39.39306199223496,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Others-CCCPS98": {
+              "n": 171,
+              "mae_percentage_points": 2.5029813457805132,
+              "rmse_percentage_points": 3.125276095691431,
+              "mae_available_spaces": 77.66751115956933,
+              "rmse_available_spaces": 96.9773172493051,
+              "daily_lag_coverage": 0.9707602339181286,
+              "weekly_lag_coverage": 0.7777777777777778
+            },
+            "Shopping": {
+              "n": 171,
+              "mae_percentage_points": 1.8163720845270013,
+              "rmse_percentage_points": 2.4009940095496174,
+              "mae_available_spaces": 34.87434402291842,
+              "rmse_available_spaces": 46.099084983352654,
+              "daily_lag_coverage": 0.9590643274853801,
+              "weekly_lag_coverage": 0.7719298245614035
+            }
+          }
+        }
+      }
+    }
+  }
+}

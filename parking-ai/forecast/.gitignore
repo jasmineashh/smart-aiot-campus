@@ -1,0 +1,4 @@
+outputs/
+*.joblib
+*.csv
+__pycache__/
