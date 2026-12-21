@@ -5,6 +5,7 @@ import type { CampusUser } from '../../services/authService'
 import AdminOverviewPage from '../../pages/parking/AdminOverviewPage'
 import AdminVehiclesPage from '../../pages/parking/AdminVehiclesPage'
 import AdminParkingAccessPage from '../../pages/parking/AdminParkingAccessPage'
+import AdminParkingForecastPage from '../../pages/parking/AdminParkingForecastPage'
 import ParkingPage from '../../pages/parking/ParkingPage'
 import BiometricsPage from '../../pages/biometrics/BiometricsPage'
 
@@ -21,6 +22,7 @@ type AdminPage =
   | 'vehicles'
   | 'parking'
   | 'parking-access'
+  | 'parking-forecast'
   | 'biometrics'
 
 interface NavigationItem {
@@ -46,6 +48,10 @@ const navigationItems: NavigationItem[] = [
     label: 'Parking Access',
   },
   {
+    page: 'parking-forecast',
+    label: 'Parking Forecast',
+  },
+  {
     page: 'biometrics',
     label: 'Attendance & Access',
   },
@@ -56,6 +62,7 @@ const pageTitles: Record<AdminPage, string> = {
   vehicles: 'Vehicle Management',
   parking: 'Parking Occupancy',
   'parking-access': 'Parking Access',
+  'parking-forecast': 'Parking Forecast',
   biometrics: 'Attendance & Access',
 }
 
@@ -112,6 +119,13 @@ function NavigationIcon({ page }: { page: AdminPage }) {
         <>
           <rect x="3" y="6" width="18" height="12" rx="2" />
           <path d="M7 10h10M7 14h6" />
+        </>
+      )}
+
+      {page === 'parking-forecast' && (
+        <>
+          <path d="M3 3v18h18" />
+          <path d="m5 15 5-5 4 3 6-7" />
         </>
       )}
 
@@ -384,6 +398,10 @@ export default function AdminDashboard({
 
           {page === 'parking-access' && (
             <AdminParkingAccessPage />
+          )}
+
+          {page === 'parking-forecast' && (
+            <AdminParkingForecastPage />
           )}
 
           {page === 'parking' && (

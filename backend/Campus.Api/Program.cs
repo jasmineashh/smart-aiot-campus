@@ -9,8 +9,10 @@ using Scalar.AspNetCore;
 
 bool applyParkingSchema = args.Contains("--apply-parking-access-schema");
 bool checkParkingSchema = args.Contains("--check-parking-access-schema");
+bool checkForecastSchema = args.Contains("--check-parking-forecast-schema");
 var builder = WebApplication.CreateBuilder(args.Where(a =>
-    a != "--apply-parking-access-schema" && a != "--check-parking-access-schema").ToArray());
+    a != "--apply-parking-access-schema" && a != "--check-parking-access-schema" &&
+    a != "--check-parking-forecast-schema").ToArray());
 
 // DATABASE CONFIGURATION
 
@@ -23,6 +25,12 @@ var connectionString = builder.Configuration
 if (applyParkingSchema || checkParkingSchema)
 {
     await ParkingAccessSchema.RunAsync(connectionString, applyParkingSchema);
+    return;
+}
+
+if (checkForecastSchema)
+{
+    await Campus.Api.Services.PostgresParkingForecastStore.CheckSchemaAsync(connectionString);
     return;
 }
 
@@ -88,6 +96,20 @@ builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<Campus.Api.Services.IParkingAccessJournal, Campus.Api.Services.PostgresParkingAccessJournal>();
 builder.Services.AddSingleton<Campus.Api.Services.ParkingAccessWorkflow>();
 builder.Services.AddScoped<Campus.Api.Services.IParkingAccessPolicy, Campus.Api.Services.EfParkingAccessPolicy>();
+builder.Services.AddSingleton<Campus.Api.Services.IParkingForecastStore, Campus.Api.Services.PostgresParkingForecastStore>();
+builder.Services.AddHttpClient<Campus.Api.Services.ParkingForecastClient>(client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(8);
+        client.MaxResponseContentBufferSize = 65536;
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseProxy = false,
+        UseCookies = false
+    })
+    .RedactLoggedHeaders(new[] { "X-Forecast-Service-Key" });
+
 
 // AUTHENTICATION COOKIE CONFIGURATION
 
