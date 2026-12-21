@@ -8,6 +8,7 @@ import AdminParkingAccessPage from '../../pages/parking/AdminParkingAccessPage'
 import AdminParkingForecastPage from '../../pages/parking/AdminParkingForecastPage'
 import ParkingPage from '../../pages/parking/ParkingPage'
 import BiometricsPage from '../../pages/biometrics/BiometricsPage'
+import IrrigationRolePortal from '../../pages/irrigation/IrrigationRolePortal'
 
 import './AdminDashboard.css'
 
@@ -24,6 +25,7 @@ type AdminPage =
   | 'parking-access'
   | 'parking-forecast'
   | 'biometrics'
+  | 'irrigation'
 
 interface NavigationItem {
   page: AdminPage
@@ -55,6 +57,10 @@ const navigationItems: NavigationItem[] = [
     page: 'biometrics',
     label: 'Attendance & Access',
   },
+  {
+    page: 'irrigation',
+    label: 'Smart Irrigation',
+  },
 ]
 
 const pageTitles: Record<AdminPage, string> = {
@@ -64,6 +70,7 @@ const pageTitles: Record<AdminPage, string> = {
   'parking-access': 'Parking Access',
   'parking-forecast': 'Parking Forecast',
   biometrics: 'Attendance & Access',
+  irrigation: 'Smart Irrigation',
 }
 
 // ==========================================
@@ -126,6 +133,13 @@ function NavigationIcon({ page }: { page: AdminPage }) {
         <>
           <path d="M3 3v18h18" />
           <path d="m5 15 5-5 4 3 6-7" />
+        </>
+      )}
+
+      {page === 'irrigation' && (
+        <>
+          <path d="M12 3C8 8 7 11 7 15a5 5 0 0 0 10 0c0-4-1-7-5-12Z" />
+          <path d="M8 17h8" />
         </>
       )}
 
@@ -386,6 +400,11 @@ export default function AdminDashboard({
         {/* PAGE ROUTING */}
 
         <main className="sad-content">
+          {page === 'irrigation' && (
+            <div className="sad-module-content">
+              <IrrigationRolePortal user={user} onBack={() => navigate('overview')} />
+            </div>
+          )}
           {page === 'overview' && (
             <AdminOverviewPage
               onViewVehicles={() => navigate('vehicles')}

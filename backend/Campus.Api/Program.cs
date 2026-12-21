@@ -206,6 +206,10 @@ app.MapAuthEndpoints();
 // Parking zones, catalog and vehicle registration.
 
 app.MapParkingEndpoints();
+app.MapIrrigationEndpoints();
+app.MapPlantIssueReportEndpoints();
+app.MapIrrigationWorkflowEndpoints();
+app.MapIrrigationDirectTaskEndpoints();
 
 // Administrator parking operations.
 

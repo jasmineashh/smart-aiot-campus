@@ -3,7 +3,9 @@ import type { CampusUser } from '../../services/authService'
 import ParkingPage from '../../pages/parking/ParkingPage'
 import MyVehiclesPage from '../../pages/parking/MyVehiclesPage'
 import BiometricsPage from '../../pages/biometrics/BiometricsPage'
+import IrrigationRolePortal from '../../pages/irrigation/IrrigationRolePortal'
 import './CampusDashboard.css'
+import './IrrigationUnifiedSidebar.css'
 
 interface DashboardProps {
   user: CampusUser
@@ -11,7 +13,7 @@ interface DashboardProps {
   loggingOut: boolean
 }
 
-type Page = 'overview' | 'parking' | 'my-vehicles' | 'parking-admin' | 'biometrics'
+type Page = 'overview' | 'parking' | 'my-vehicles' | 'parking-admin' | 'biometrics' | 'irrigation'
 
 type CampusModule = {
   title: string
@@ -48,7 +50,8 @@ export default function CampusDashboard({ user, onLogout, loggingOut }: Dashboar
       title: 'Smart Irrigation',
       description: 'Environmental monitoring and automated irrigation.',
       icon: 'I',
-      available: false,
+      available: true,
+      page: 'irrigation',
     },
   ]
 
@@ -58,6 +61,7 @@ export default function CampusDashboard({ user, onLogout, loggingOut }: Dashboar
     'my-vehicles': 'My Vehicles',
     'parking-admin': 'Parking Management',
     biometrics: 'Attendance & Access',
+    irrigation: 'Smart Irrigation',
   }
   const pageTitle = pageTitles[page]
   const navigate = (nextPage: Page) => setPage(nextPage)
@@ -157,6 +161,7 @@ export default function CampusDashboard({ user, onLogout, loggingOut }: Dashboar
           {page === 'my-vehicles' && <MyVehiclesPage />}
           {page === 'parking' && <ParkingPage onBack={() => navigate('overview')} />}
           {page === 'biometrics' && <BiometricsPage onBack={() => navigate('overview')} />}
+          {page === 'irrigation' && <IrrigationRolePortal user={user} onBack={() => navigate('overview')} />}
 
           {page === 'parking-admin' && isAdmin && (
             <>
