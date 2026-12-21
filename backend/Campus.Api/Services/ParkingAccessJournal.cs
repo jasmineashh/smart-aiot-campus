@@ -121,15 +121,19 @@ public sealed class PostgresParkingAccessJournal(IConfiguration config) : IParki
         await using (var cmd=Cmd(conn,tx,"""
             SELECT id,device_id,zone_id,direction,vehicle_id,
               CASE WHEN status='AwaitingReview' AND review_until<=now() THEN 'ReviewExpired' ELSE status END,
-              created_at,reviewed_at,reviewer_id
+              created_at,reviewed_at,reviewer_id,
+              CASE WHEN status='AwaitingReview' AND review_until>now() THEN pending_registration ELSE NULL END
             FROM parking_access.events ORDER BY created_at DESC,id DESC LIMIT 500
             """))
         await using (var r=await cmd.ExecuteReaderAsync(ct))
-            while(await r.ReadAsync(ct)) events.Add(ReadEvent(r));
-        await using var count=Cmd(conn,tx,"SELECT count(*) FROM parking_access.visits WHERE exited_at IS NULL");
-        int inside=Convert.ToInt32(await count.ExecuteScalarAsync(ct));
+            while(await r.ReadAsync(ct)) events.Add(ReadEvent(r) with { PendingRegistration = r.IsDBNull(9) ? null : r.GetString(9) });
+        var zones = new List<ParkingZoneVisitCount>();
+        await using (var count=Cmd(conn,tx,"SELECT zone_id,count(*) FROM parking_access.visits WHERE exited_at IS NULL GROUP BY zone_id ORDER BY zone_id"))
+        await using (var r=await count.ExecuteReaderAsync(ct))
+            while(await r.ReadAsync(ct)) zones.Add(new(r.GetGuid(0),Convert.ToInt32(r.GetInt64(1))));
+        int inside = zones.Sum(z => z.ActiveVisits);
         await tx.CommitAsync(ct);
-        return new ParkingAccessSnapshot(events.ToArray(),inside,true,false);
+        return new ParkingAccessSnapshot(events.ToArray(),inside,true,false,zones.ToArray());
     });
 
     public Task<ParkingAccessEvent> ReviewAsync(Guid eventId,string adminId,bool confirm,

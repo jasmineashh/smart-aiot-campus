@@ -8,9 +8,10 @@ public sealed record AccessFrameResult(string Status, int Observations, Guid? Ev
     bool GateActuationEnabled = false);
 public sealed record ParkingAccessEvent(Guid Id, string DeviceId, Guid ZoneId, string Direction,
     Guid? VehicleId, string Status, DateTimeOffset CreatedAt, DateTimeOffset? ReviewedAt,
-    string? ReviewerId, bool GateActuationEnabled = false);
+    string? ReviewerId, bool GateActuationEnabled = false, string? PendingRegistration = null);
+public sealed record ParkingZoneVisitCount(Guid ZoneId, int ActiveVisits);
 public sealed record ParkingAccessSnapshot(ParkingAccessEvent[] Events, int ActiveVisitCount,
-    bool Persistent = true, bool GateActuationEnabled = false);
+    bool Persistent = true, bool GateActuationEnabled = false, ParkingZoneVisitCount[]? ZoneVisits = null);
 
 public sealed class AccessWorkflowException(int status, string code) : Exception(code)
 {

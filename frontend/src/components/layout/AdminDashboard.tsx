@@ -4,6 +4,7 @@ import type { CampusUser } from '../../services/authService'
 
 import AdminOverviewPage from '../../pages/parking/AdminOverviewPage'
 import AdminVehiclesPage from '../../pages/parking/AdminVehiclesPage'
+import AdminParkingAccessPage from '../../pages/parking/AdminParkingAccessPage'
 import ParkingPage from '../../pages/parking/ParkingPage'
 import BiometricsPage from '../../pages/biometrics/BiometricsPage'
 
@@ -19,6 +20,7 @@ type AdminPage =
   | 'overview'
   | 'vehicles'
   | 'parking'
+  | 'parking-access'
   | 'biometrics'
 
 interface NavigationItem {
@@ -40,6 +42,10 @@ const navigationItems: NavigationItem[] = [
     label: 'Parking Occupancy',
   },
   {
+    page: 'parking-access',
+    label: 'Parking Access',
+  },
+  {
     page: 'biometrics',
     label: 'Attendance & Access',
   },
@@ -49,6 +55,7 @@ const pageTitles: Record<AdminPage, string> = {
   overview: 'Operations Overview',
   vehicles: 'Vehicle Management',
   parking: 'Parking Occupancy',
+  'parking-access': 'Parking Access',
   biometrics: 'Attendance & Access',
 }
 
@@ -98,6 +105,13 @@ function NavigationIcon({ page }: { page: AdminPage }) {
         <>
           <rect x="3" y="3" width="18" height="18" rx="3" />
           <path d="M9 17V7h4a3 3 0 0 1 0 6H9" />
+        </>
+      )}
+
+      {page === 'parking-access' && (
+        <>
+          <rect x="3" y="6" width="18" height="12" rx="2" />
+          <path d="M7 10h10M7 14h6" />
         </>
       )}
 
@@ -366,6 +380,10 @@ export default function AdminDashboard({
 
           {page === 'vehicles' && (
             <AdminVehiclesPage />
+          )}
+
+          {page === 'parking-access' && (
+            <AdminParkingAccessPage />
           )}
 
           {page === 'parking' && (
