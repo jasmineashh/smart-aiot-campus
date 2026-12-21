@@ -1,0 +1,252 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Antiforgery;
+using Npgsql;
+using NpgsqlTypes;
+
+namespace Campus.Api.Endpoints;
+
+// Standalone manual plant-care reporting feature. No AI, camera analysis, or sensor coupling.
+// Images are stored in a restricted PostgreSQL table for this small development prototype.
+public static class PlantIssueReportEndpoints
+{
+    private const long MaxImageBytes = 3 * 1024 * 1024;
+
+    public sealed record UpdatePlantIssueStatus(string? Status);
+
+    public static IEndpointRouteBuilder MapPlantIssueReportEndpoints(this WebApplication app)
+    {
+        var reports = app.MapGroup("/api/irrigation/reports")
+            .RequireAuthorization(policy => policy.RequireRole("Student", "Professor", "Staff", "Admin"));
+
+        // Students and professors see only their own submissions; Staff/Admin see the queue.
+        reports.MapGet("", async Task<IResult> (HttpContext http, IConfiguration config,
+            ILoggerFactory loggers, CancellationToken ct) =>
+        {
+            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+            var reviewer = http.User.IsInRole("Admin");
+            try
+            {
+                await using var conn = await OpenAsync(config, ct);
+                const string sql = """
+                    SELECT id, campus_location, description, status, created_at,
+                           updated_at, reporter_user_id
+                    FROM irrigation.plant_issue_reports
+                    WHERE (@reviewer OR reporter_user_id = @userId OR (@isStaff AND EXISTS (
+                        SELECT 1 FROM irrigation.staff_tasks t
+                        WHERE t.source_type = 'Plant Issue'
+                          AND t.source_id = irrigation.plant_issue_reports.id
+                          AND t.assigned_staff_id = @userId)))
+                    ORDER BY created_at DESC
+                    LIMIT 100
+                    """;
+                await using var cmd = new NpgsqlCommand(sql, conn);
+                cmd.Parameters.Add("reviewer", NpgsqlDbType.Boolean).Value = reviewer;
+                cmd.Parameters.Add("isStaff", NpgsqlDbType.Boolean).Value = http.User.IsInRole("Staff");
+                cmd.Parameters.Add("userId", NpgsqlDbType.Text).Value = userId;
+                await using var reader = await cmd.ExecuteReaderAsync(ct);
+                var rows = new List<object>();
+                while (await reader.ReadAsync(ct))
+                {
+                    var id = reader.GetGuid(0);
+                    rows.Add(new
+                    {
+                        id,
+                        location = reader.GetString(1),
+                        description = reader.IsDBNull(2) ? null : reader.GetString(2),
+                        status = reader.GetString(3),
+                        createdAt = reader.GetFieldValue<DateTime>(4),
+                        updatedAt = reader.GetFieldValue<DateTime>(5),
+                        isMine = reader.GetString(6) == userId,
+                        photoUrl = $"/api/irrigation/reports/{id}/photo"
+                    });
+                }
+                return Results.Ok(rows);
+            }
+            catch (Exception ex)
+            {
+                loggers.CreateLogger("PlantIssueReports").LogError(ex, "Unable to list plant reports");
+                return Results.Problem("Plant report data unavailable. Check the dev-irrigation database migration.", statusCode: 503);
+            }
+        });
+
+        // Multipart upload with CSRF, server-side file signature and size validation.
+        reports.MapPost("", async Task<IResult> (HttpContext http, IAntiforgery antiforgery,
+            IConfiguration config, ILoggerFactory loggers, CancellationToken ct) =>
+        {
+            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+            if (!await IsValidCsrfAsync(http, antiforgery))
+                return Results.BadRequest(new { message = "Invalid request token. Please refresh and try again." });
+            if (!http.Request.HasFormContentType)
+                return Results.BadRequest(new { message = "Upload must use multipart/form-data." });
+
+            IFormCollection form;
+            try { form = await http.Request.ReadFormAsync(ct); }
+            catch (InvalidDataException)
+            {
+                return Results.BadRequest(new { message = "Invalid or oversized upload." });
+            }
+
+            var location = form["location"].ToString().Trim();
+            var description = form["description"].ToString().Trim();
+            var photo = form.Files.GetFile("photo");
+            if (location.Length < 3 || location.Length > 120 || description.Length > 500)
+                return Results.BadRequest(new { message = "Enter a campus location (3–120 characters); description must be at most 500 characters." });
+            if (photo is null || photo.Length == 0 || photo.Length > MaxImageBytes)
+                return Results.BadRequest(new { message = "Attach one JPG, PNG or WebP image up to 3 MB." });
+
+            byte[] image;
+            await using (var memory = new MemoryStream())
+            {
+                await photo.CopyToAsync(memory, ct);
+                image = memory.ToArray();
+            }
+            var mime = DetectSafeImageMime(image);
+            if (mime is null)
+                return Results.BadRequest(new { message = "Unsupported image format. Use JPG, PNG or WebP." });
+
+            try
+            {
+                var id = Guid.NewGuid();
+                await using var conn = await OpenAsync(config, ct);
+                const string sql = """
+                    INSERT INTO irrigation.plant_issue_reports
+                        (id, reporter_user_id, campus_location, description, image_mime, image_bytes)
+                    VALUES (@id, @userId, @location, @description, @mime, @image)
+                    """;
+                await using var cmd = new NpgsqlCommand(sql, conn);
+                cmd.Parameters.Add("id", NpgsqlDbType.Uuid).Value = id;
+                cmd.Parameters.Add("userId", NpgsqlDbType.Text).Value = userId;
+                cmd.Parameters.Add("location", NpgsqlDbType.Varchar).Value = location;
+                cmd.Parameters.Add("description", NpgsqlDbType.Varchar).Value =
+                    string.IsNullOrWhiteSpace(description) ? DBNull.Value : (object)description;
+                cmd.Parameters.Add("mime", NpgsqlDbType.Varchar).Value = mime;
+                cmd.Parameters.Add("image", NpgsqlDbType.Bytea).Value = image;
+                await cmd.ExecuteNonQueryAsync(ct);
+                return Results.Created($"/api/irrigation/reports/{id}", new
+                {
+                    id,
+                    message = "Plant issue report submitted successfully.",
+                    status = "Pending"
+                });
+            }
+            catch (Exception ex)
+            {
+                loggers.CreateLogger("PlantIssueReports").LogError(ex, "Unable to save plant issue report");
+                return Results.Problem("Unable to save plant report. Please try again.", statusCode: 503);
+            }
+        }).RequireAuthorization(policy => policy.RequireRole("Student", "Professor")); // CSRF validated explicitly in the handler.
+
+        // Photos must never be publicly served as static files.
+        reports.MapGet("/{id:guid}/photo", async Task<IResult> (Guid id, HttpContext http,
+            IConfiguration config, ILoggerFactory loggers, CancellationToken ct) =>
+        {
+            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
+            try
+            {
+                await using var conn = await OpenAsync(config, ct);
+                const string sql = """
+                    SELECT reporter_user_id, image_mime, image_bytes
+                    FROM irrigation.plant_issue_reports p
+                    WHERE p.id = @id AND (
+                        p.reporter_user_id = @userId OR @isAdmin OR
+                        (@isStaff AND EXISTS (
+                            SELECT 1 FROM irrigation.staff_tasks t
+                            WHERE t.source_type = 'Plant Issue'
+                              AND t.source_id = p.id
+                              AND t.assigned_staff_id = @userId)))
+                    """;
+                await using var cmd = new NpgsqlCommand(sql, conn);
+                cmd.Parameters.Add("id", NpgsqlDbType.Uuid).Value = id;
+                cmd.Parameters.Add("userId", NpgsqlDbType.Text).Value = userId;
+                cmd.Parameters.Add("isAdmin", NpgsqlDbType.Boolean).Value = http.User.IsInRole("Admin");
+                cmd.Parameters.Add("isStaff", NpgsqlDbType.Boolean).Value = http.User.IsInRole("Staff");
+                await using var reader = await cmd.ExecuteReaderAsync(ct);
+                if (!await reader.ReadAsync(ct)) return Results.NotFound();
+                if (!IsReviewer(http.User) && reader.GetString(0) != userId)
+                    return Results.NotFound();
+                http.Response.Headers.CacheControl = "private, no-store";
+                http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                return Results.File((byte[])reader.GetValue(2), reader.GetString(1));
+            }
+            catch (Exception ex)
+            {
+                loggers.CreateLogger("PlantIssueReports").LogError(ex, "Unable to get plant report photo");
+                return Results.Problem("Photo unavailable.", statusCode: 503);
+            }
+        });
+
+        // No diagnosis: reviewer just moves a human-submitted ticket through workflow states.
+        reports.MapPatch("/{id:guid}/status", async Task<IResult> (Guid id, UpdatePlantIssueStatus input,
+            HttpContext http, IAntiforgery antiforgery, IConfiguration config,
+            ILoggerFactory loggers, CancellationToken ct) =>
+        {
+            if (!await IsValidCsrfAsync(http, antiforgery))
+                return Results.BadRequest(new { message = "Invalid request token." });
+            var reviewerId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrWhiteSpace(reviewerId)) return Results.Unauthorized();
+            if (input.Status is not ("Pending" or "In Progress" or "Resolved"))
+                return Results.BadRequest(new { message = "Invalid report status." });
+            try
+            {
+                await using var conn = await OpenAsync(config, ct);
+                const string sql = """
+                    UPDATE irrigation.plant_issue_reports
+                    SET status = @status, updated_at = now(), reviewed_by = @reviewer
+                    WHERE id = @id
+                    """;
+                await using var cmd = new NpgsqlCommand(sql, conn);
+                cmd.Parameters.Add("id", NpgsqlDbType.Uuid).Value = id;
+                cmd.Parameters.Add("status", NpgsqlDbType.Varchar).Value = input.Status;
+                cmd.Parameters.Add("reviewer", NpgsqlDbType.Text).Value = reviewerId;
+                return await cmd.ExecuteNonQueryAsync(ct) == 0
+                    ? Results.NotFound()
+                    : Results.Ok(new { id, status = input.Status });
+            }
+            catch (Exception ex)
+            {
+                loggers.CreateLogger("PlantIssueReports").LogError(ex, "Unable to update plant report status");
+                return Results.Problem("Could not update report status.", statusCode: 503);
+            }
+        }).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+        return app;
+    }
+
+    private static bool IsReviewer(ClaimsPrincipal user) =>
+        user.IsInRole("Staff") || user.IsInRole("Admin");
+
+    private static async Task<bool> IsValidCsrfAsync(HttpContext http, IAntiforgery antiforgery)
+    {
+        try { await antiforgery.ValidateRequestAsync(http); return true; }
+        catch (AntiforgeryValidationException) { return false; }
+    }
+
+    private static async Task<NpgsqlConnection> OpenAsync(IConfiguration config, CancellationToken ct)
+    {
+        // Same isolated irrigation connection used by existing sensor endpoints.
+        var connectionString = config.GetConnectionString("IrrigationDatabase")
+            ?? config.GetConnectionString("CampusDatabase")
+            ?? throw new InvalidOperationException("Neon connection string not set.");
+        var conn = new NpgsqlConnection(connectionString);
+        try { await conn.OpenAsync(ct); return conn; }
+        catch { await conn.DisposeAsync(); throw; }
+    }
+
+    private static string? DetectSafeImageMime(byte[] image)
+    {
+        if (image.Length >= 3 && image[0] == 0xff && image[1] == 0xd8 && image[2] == 0xff)
+            return "image/jpeg";
+        if (image.Length >= 8 && image[0] == 0x89 && image[1] == 0x50 && image[2] == 0x4e &&
+            image[3] == 0x47 && image[4] == 0x0d && image[5] == 0x0a &&
+            image[6] == 0x1a && image[7] == 0x0a)
+            return "image/png";
+        if (image.Length >= 12 && image[0] == (byte)'R' && image[1] == (byte)'I' &&
+            image[2] == (byte)'F' && image[3] == (byte)'F' && image[8] == (byte)'W' &&
+            image[9] == (byte)'E' && image[10] == (byte)'B' && image[11] == (byte)'P')
+            return "image/webp";
+        return null;
+    }
+}

@@ -1,0 +1,185 @@
+.irx-portal{--irx-border:#e3e8ef;--irx-blue:#0b5fd4;color:#1e293b;max-width:1400px;margin:auto}.irx-intro{padding:29px 32px;border-radius:20px;background:linear-gradient(110deg,#0b5fd4,#468ae0);color:#fff}.irx-intro>span,.irx-overline{display:block;font-size:11px;letter-spacing:1.4px;font-weight:750}.irx-intro h1{font-size:30px;margin:12px 0}.irx-intro p{color:#ebf4ff;margin:0}.irx-intro button{border:0;background:transparent;color:#fff;text-decoration:underline;cursor:pointer;margin-bottom:16px}.irx-section{margin-top:32px}.irx-section-heading{margin-bottom:18px}.irx-section-heading h2{margin:6px 0 8px;font-size:23px}.irx-section-heading p{font-size:13px;color:#64748b;line-height:1.6;margin:0}.irx-overline{color:#64748b}.irx-card{background:#fff;border:1px solid var(--irx-border);border-radius:16px;padding:24px;box-shadow:0 5px 15px #11182708;min-width:0}.irx-card h3{font-size:17px;margin:0 0 18px}.irx-card h4{margin:0 0 10px}.irx-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.irx-two-input{display:grid;grid-template-columns:1fr 1fr;gap:12px}.irx-form{display:flex;flex-direction:column;gap:13px}.irx-form form{display:flex;flex-direction:column;gap:13px}.irx-form label,.irx-assign label,.irx-zone-select{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#475569}.irx-form input,.irx-form select,.irx-form textarea,.irx-assign select,.irx-zone-select select{width:100%;min-width:0;border:1px solid #cad5e2;border-radius:9px;padding:11px 12px;background:#fff;color:#1e293b;font:inherit;font-size:13px;box-sizing:border-box}.irx-form button,.irx-task button,.irx-assign button{border:0;background:var(--irx-blue);color:#fff;padding:11px 15px;border-radius:9px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.irx-portal button:disabled{opacity:.55;cursor:not-allowed}.irx-secondary,.irx-form button.irx-secondary{background:#eef5ff;color:#0b5fd4;border:1px solid #cfdef4;border-radius:9px;padding:9px 13px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.irx-list-item{border-top:1px solid var(--irx-border);padding:15px 0}.irx-list-item p{font-size:13px;line-height:1.5}.irx-list-item small,.irx-task small{display:block;color:#64748b;font-size:11px;margin-top:10px}.irx-headerline{display:flex;gap:12px;align-items:center;justify-content:space-between}.irx-headerline h3{margin-bottom:0}.irx-muted{font-size:13px;color:#697789}.irx-pill{padding:6px 10px;background:#eaf2ff;color:#1762bd;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}.irx-assign{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end}.irx-assign button{min-height:41px}.irx-task-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.irx-task{border:1px solid #dce7f5;background:#fbfdff;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:7px}.irx-task h4{margin:0;font-size:15px}.irx-task p{margin:0;color:#526174;font-size:12px}.irx-task button{margin-top:9px;align-self:flex-start}.irx-photo-link{font-size:12px;font-weight:700;color:#0b5fd4}.irx-error,.irx-success{padding:12px;border-radius:9px;font-size:12px;margin:15px 0}.irx-error{background:#fff0f0;color:#b3261e}.irx-success{background:#e6f5ea;color:#236742}.irx-zone-select{margin-bottom:17px;min-width:210px}.irx-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.irx-metric{background:#fff;border:1px solid var(--irx-border);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:9px;min-width:0}.irx-metric span{color:#64748b;font-size:12px}.irx-metric strong{font-size:23px;color:#172b48;overflow-wrap:anywhere}.irx-metric small{font-size:11px;color:#8491a4}.irx-safety{background:#fff7e8;border:1px solid #f3dbac;color:#76521b;font-size:12px;border-radius:10px;padding:14px 18px;line-height:1.7;margin:20px 0}.irx-manual{margin-top:10px;border-top:1px solid var(--irx-border);padding-top:15px}.irx-manual strong{font-size:13px}.irx-manual p{font-size:12px;color:#64748b}.irx-manual>div{display:flex;gap:9px;flex-wrap:wrap}.irx-days{display:flex;gap:8px;flex-wrap:wrap}.irx-days label{display:flex;flex-direction:row;gap:4px;align-items:center;background:#f1f5fa;padding:7px;border-radius:8px;font-size:11px}.irx-days input{width:auto}.irx-field-label{font-size:12px;font-weight:700}.irx-schedules{margin-top:15px;padding-top:15px;border-top:1px solid var(--irx-border)}.irx-schedule-item{margin:9px 0;gap:10px}.irx-schedule-item small{display:block;color:#64748b;font-size:11px;margin-top:4px}.irx-portal>.irrigation-page{margin-top:36px}.irx-portal .plant-issue{margin-top:30px}@media(max-width:900px){.irx-two,.irx-task-grid{grid-template-columns:1fr}.irx-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.irx-assign{grid-template-columns:1fr}}@media(max-width:520px){.irx-intro{padding:22px}.irx-metrics{grid-template-columns:1fr}.irx-headerline{align-items:flex-start;flex-direction:column}.irx-two-input{grid-template-columns:1fr}}
+
+/* Campus Irrigation layout alignment v1
+   Matches the shared Parking / Attendance page hierarchy.
+   Scope: irrigation portal only, no global dashboard changes.
+*/
+.irx-portal {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  --irx-blue: var(--color-primary, #0b5fd4);
+  --irx-border: var(--color-border, #e5e7eb);
+  color: var(--color-text, #17233b);
+}
+.irx-page-header { margin: 0 0 30px; }
+.irx-back {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  margin: 0 0 26px;
+  border: 0;
+  background: transparent;
+  color: var(--irx-blue);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.irx-back:hover { text-decoration: underline; }
+.irx-back:focus-visible,
+.irx-portal button:focus-visible,
+.irx-portal input:focus-visible,
+.irx-portal select:focus-visible,
+.irx-portal textarea:focus-visible {
+  outline: 2px solid var(--irx-blue);
+  outline-offset: 3px;
+}
+.irx-page-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.irx-page-title-copy { flex: 1; min-width: min(100%, 300px); }
+.irx-page-eyebrow {
+  display: block;
+  color: var(--irx-blue);
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 1.5px;
+  font-weight: 800;
+}
+.irx-page-title-row h1 {
+  color: #17233b;
+  margin: 12px 0 8px;
+  font-size: clamp(28px, 3vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+  font-weight: 800;
+}
+.irx-page-title-row p {
+  color: var(--color-text-secondary, #64748b);
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  max-width: 770px;
+}
+.irx-role-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: #e7f5ed;
+  color: #177447;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.irx-page-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 18px;
+  margin: 24px 0 0;
+  background: #edf4ff;
+  border: 1px solid #d5e4f7;
+  border-radius: 13px;
+  color: #4b6487;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.irx-note-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  background: #1764d5;
+  border-radius: 50%;
+  margin-top: 6px;
+}
+.irx-section { margin-top: 32px; }
+.irx-section-heading { margin-bottom: 20px; }
+.irx-section-heading h2 {
+  margin: 7px 0 8px;
+  color: #17233b;
+  font-size: clamp(20px, 2vw, 24px);
+  letter-spacing: -0.4px;
+}
+.irx-section-heading p { color: #64748b; font-size: 13px; }
+.irx-overline { color: var(--irx-blue); }
+.irx-card,
+.irx-metric,
+.irx-portal .plant-issue-panel {
+  background: #fff;
+  border: 1px solid var(--irx-border);
+  border-radius: 17px;
+  box-shadow: 0 5px 18px rgba(22, 35, 54, .045);
+}
+.irx-card { padding: 24px; }
+.irx-metric { padding: 21px; }
+.irx-metric strong { color: #17233b; font-size: 28px; letter-spacing: -.5px; }
+.irx-metric span { color: #667589; }
+.irx-metric small { line-height: 1.5; }
+.irx-form input:focus,
+.irx-form select:focus,
+.irx-form textarea:focus,
+.irx-assign select:focus,
+.irx-zone-select select:focus,
+.irx-portal .plant-issue-panel input:not([type=file]):focus,
+.irx-portal .plant-issue-panel textarea:focus {
+  border-color: var(--irx-blue);
+  box-shadow: 0 0 0 3px rgba(11, 95, 212, .09);
+}
+.irx-portal .plant-issue { margin-top: 32px; }
+.irx-portal .plant-issue-heading { margin-bottom: 20px; }
+.irx-portal .plant-issue-heading h2 { color: #17233b; }
+.irx-portal .plant-issue-eyebrow { color: var(--irx-blue) !important; }
+.irx-portal .plant-issue-label {
+  background: #eaf2fe;
+  color: #185cae;
+}
+.irx-portal .plant-issue-form-footer button {
+  background: var(--irx-blue);
+  color: #fff;
+}
+.irx-portal .plant-issue-form-footer button:hover:not(:disabled) { background: #084ba9; }
+.irx-portal .plant-issue-refresh {
+  color: #165db3;
+  background: #edf4ff;
+  border-color: #d5e4ff;
+}
+.irx-portal .plant-issue-dropzone {
+  border-color: #b8cdec;
+  background: #f8fbff;
+}
+.irx-portal .plant-issue-dropzone:hover {
+  border-color: #4289e6;
+  background: #eff6ff;
+}
+.irx-portal .plant-issue-photo-symbol {
+  color: #1764d5;
+  background: #eaf2fe;
+}
+.irx-page-footer {
+  margin-top: 42px;
+  padding: 20px 0 4px;
+  border-top: 1px solid var(--irx-border);
+  color: #94a3b8;
+  font-size: 12px;
+  text-align: center;
+}
+@media (max-width: 768px) {
+  .irx-page-title-row { align-items: flex-start; }
+  .irx-card { padding: 18px; }
+  .irx-portal .plant-issue-panel { padding: 18px; }
+}
+@media (max-width: 480px) {
+  .irx-back { margin-bottom: 20px; }
+  .irx-role-badge { margin-top: 2px; }
+  .irx-page-title-copy { min-width: 0; }
+  .irx-page-notice { padding: 13px 15px; }
+  .irx-page-title-row h1 { font-size: 27px; }
+}

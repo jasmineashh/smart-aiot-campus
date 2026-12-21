@@ -1,0 +1,52 @@
+/* Isolated styles: inherit the existing Smart Irrigation palette and campus spacing. */
+.plant-issue { margin-top: 24px; color: var(--color-text, #18324a); }
+.plant-issue-heading { display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px; }
+.plant-issue-heading h2 { margin:4px 0 5px;font-size:23px;letter-spacing:-.5px;color:#18324a; }
+.plant-issue-heading p { margin:0;color:#718397;font-size:13px;line-height:1.55; }
+.plant-issue-eyebrow { color:#148a6c!important;font-size:10px!important;letter-spacing:1.5px;font-weight:800; }
+.plant-issue-label { white-space:nowrap;background:#e7f5ef;border-radius:40px;padding:10px 14px;color:#16816a;font-size:11px;font-weight:800; }
+.plant-issue-grid { display:grid;grid-template-columns:minmax(280px,.95fr) minmax(320px,1.05fr);gap:17px;align-items:start; }
+.plant-issue-panel { padding:22px;background:#fff;border:1px solid #e3eaee;border-radius:18px;box-shadow:0 5px 20px rgba(22,50,75,.035);min-width:0; }
+.plant-issue-panel-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px; }
+.plant-issue-panel-heading h3 { margin:0;color:#18324a;font-size:16px; }
+.plant-issue-panel-heading span { font-size:11px;color:#91a0ad; }
+.plant-issue-panel-heading p { margin:5px 0 0;color:#8092a3;font-size:12px; }
+.plant-issue-panel label:not(.plant-issue-dropzone) { display:block;margin:15px 0 8px;font-weight:700;font-size:12px;color:#34536c; }
+.plant-issue-panel label small {font-weight:400;color:#8696a6;}
+.plant-issue-panel input:not([type=file]),.plant-issue-panel textarea { width:100%;box-sizing:border-box;border-radius:11px;border:1px solid #d7e1e7;background:#fff;color:#18324a;outline:none;padding:12px 13px;font:inherit;font-size:13px;resize:vertical; }
+.plant-issue-panel input:not([type=file]):focus,.plant-issue-panel textarea:focus { border-color:#148a6c;box-shadow:0 0 0 3px rgba(20,138,108,.12); }
+.plant-issue-dropzone { min-height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;border:1.5px dashed #a6c9bd;border-radius:14px;cursor:pointer;overflow:hidden;background:#f7fcfa;gap:6px; }
+.plant-issue-dropzone:hover { border-color:#168a6d;background:#f1faf6; }
+.plant-issue-photo-symbol { width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#e5f5ee;color:#168468;font-size:27px;font-weight:400; }
+.plant-issue-dropzone strong { font-size:13px;color:#31566a; }
+.plant-issue-dropzone small { font-size:11px;color:#7891a0; }
+.plant-issue-file-input { position:absolute;width:1px;height:1px;opacity:0;pointer-events:none; }
+.plant-issue-preview { width:100%;height:170px;object-fit:contain; }
+.plant-issue-hint { display:block;margin-top:7px;color:#8191a0;font-size:11px;overflow-wrap:anywhere; }
+.plant-issue-form-footer { border-top:1px solid #eef2f4;margin-top:18px;padding-top:16px;display:flex;gap:15px;align-items:center;justify-content:space-between;flex-wrap:wrap; }
+.plant-issue-form-footer span { color:#8191a0;font-size:11px;max-width:190px; }
+.plant-issue-form-footer button { background:#147c62;border:none;border-radius:10px;padding:12px 18px;color:white;font:inherit;font-weight:750;font-size:12px;cursor:pointer; }
+.plant-issue-form-footer button:disabled { cursor:not-allowed;opacity:.55; }
+.plant-issue-refresh { background:#edf5f1;color:#178064;border:1px solid #cde7db;border-radius:9px;padding:8px 12px;font:inherit;font-size:11px;font-weight:700;cursor:pointer; }
+.plant-issue-empty { display:flex;flex-direction:column;gap:7px;min-height:188px;align-items:center;justify-content:center;color:#7e91a0;font-size:13px;text-align:center; }
+.plant-issue-empty strong { color:#32536a;font-size:15px; }
+.plant-issue-empty p { margin:0;font-size:12px; }
+.plant-issue-items { display:flex;flex-direction:column;gap:11px;max-height:640px;overflow:auto;padding-right:4px; }
+.plant-issue-item { display:flex;gap:13px;align-items:start;border:1px solid #edf1f4;padding:11px;border-radius:13px;background:#fcfdfd; }
+.plant-issue-item-photo { width:88px;height:88px;flex-shrink:0;object-fit:cover;border-radius:9px;background:#edf4f0; }
+.plant-issue-item-text { min-width:0;flex:1; }
+.plant-issue-item-top { display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap; }
+.plant-issue-item-top strong { font-size:12px;color:#24445b;overflow-wrap:anywhere; }
+.plant-issue-item-text p { margin:7px 0 4px;font-size:12px;color:#6e8394;line-height:1.4;overflow-wrap:anywhere; }
+.plant-issue-item-text small { color:#94a1aa;font-size:10px; }
+.plant-issue-status { font-size:10px;font-weight:800;border-radius:100px;padding:5px 8px;white-space:nowrap;background:#fff4df;color:#9f7629; }
+.plant-issue-status-in-progress { background:#e7f1ff;color:#3d72be; }
+.plant-issue-status-resolved { background:#e4f6ec;color:#187f58; }
+.plant-issue-review-actions {display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.plant-issue-review-actions button {border:1px solid #c7dfd4;border-radius:8px;padding:6px 9px;color:#197c60;background:#f0faf5;cursor:pointer;font:inherit;font-weight:700;font-size:10px;}
+.plant-issue-review-actions button:disabled {opacity:.5;cursor:not-allowed;}
+.plant-issue-alert,.plant-issue-success { margin-top:14px;padding:12px;border-radius:11px;font-size:12px; }
+.plant-issue-alert { background:#fff2f0;border:1px solid #f2c4bd;color:#ae463a; }
+.plant-issue-success { background:#eef9f1;border:1px solid #cae9d4;color:#21784b; }
+@media (max-width:1150px) { .plant-issue-grid {grid-template-columns:1fr;} }
+@media (max-width:650px) { .plant-issue-panel{padding:16px;}.plant-issue-item-photo{width:65px;height:65px;} }

@@ -1,0 +1,41 @@
+/* Unified Campus shell: align Student / Professor / Resident / Staff with Jasmine Admin style.
+   Navigation, authentication and module routing remain unchanged. */
+.campus-dashboard { background:#f5f7fb; color:#1e293b; }
+.campus-dashboard .dashboard-sidebar { position:sticky; top:0; height:100vh; height:100dvh; width:260px; padding:26px 16px 18px; overflow-y:auto; background:#14283f; border-right:0; color:#fff; }
+.campus-dashboard .sidebar-brand { padding:4px 10px 32px; }
+.campus-dashboard .sidebar-logo { border-radius:12px; background:#3267a4; border:1px solid rgba(255,255,255,.12); }
+.campus-dashboard .sidebar-brand strong { color:#fff; font-weight:750; }
+.campus-dashboard .sidebar-brand span { color:#a0b5cd; }
+.campus-dashboard .sidebar-section { gap:6px; }
+.campus-dashboard .sidebar-section-label { color:#91a7bf; margin:24px 12px 7px; letter-spacing:1.4px; font-size:10px; }
+.campus-dashboard .dashboard-sidebar button.sidebar-link { position:relative; min-height:46px; padding:12px 13px; background:transparent; border:1px solid transparent; border-radius:8px; color:#b7c8db; font-weight:550; font-size:13px; }
+.campus-dashboard .dashboard-sidebar button.sidebar-link:hover:not(:disabled) { background:rgba(255,255,255,.07); color:#fff; }
+.campus-dashboard .dashboard-sidebar button.sidebar-link.active { background:#254665; border-color:rgba(120,170,242,.18); color:#fff; font-weight:700; }
+.campus-dashboard .dashboard-sidebar button.sidebar-link.active::before { position:absolute; content:""; width:3px; top:10px; bottom:10px; left:0; border-radius:0 3px 3px 0; background:#78aaf2; }
+.campus-dashboard .dashboard-sidebar .sidebar-link-icon { color:#a8ceff; }
+.campus-dashboard .sidebar-user { border-color:rgba(255,255,255,.12); }
+.campus-dashboard .sidebar-user-info strong { color:#f1f5f9; }
+.campus-dashboard .sidebar-user-info span { color:#9db2c8; }
+.campus-dashboard .sidebar-avatar { border-radius:10px; color:#dcecff; background:#2c4c6d; }
+.campus-dashboard .dashboard-sidebar .sidebar-logout { border:1px solid rgba(255,255,255,.16); border-radius:8px; background:rgba(255,255,255,.04); color:#dce7f4; }
+.campus-dashboard .dashboard-sidebar .sidebar-logout:hover:not(:disabled) { background:rgba(255,255,255,.1); color:#fff; }
+.campus-dashboard .dashboard-topbar { min-height:76px; padding:16px 32px; border-color:#e2e8f0; }
+.campus-dashboard .dashboard-main { max-width:1800px; padding:32px; }
+.campus-dashboard .dashboard-breadcrumb strong { color:#14283f; }
+.campus-dashboard .top-avatar { border-radius:10px; background:#eaf0f9; color:#315b8a; }
+@media(max-width:1100px) {
+  .campus-dashboard .dashboard-sidebar { width:232px; padding-inline:13px; }
+  .campus-dashboard .dashboard-topbar, .campus-dashboard .dashboard-main { padding:24px; }
+}
+@media(max-width:760px) {
+  .campus-dashboard { flex-direction:column; }
+  .campus-dashboard .dashboard-sidebar { position:relative; width:100%; height:auto; max-height:none; padding:15px 18px; overflow:visible; }
+  .campus-dashboard .sidebar-brand { padding:0; }
+  .campus-dashboard .sidebar-section { display:flex; flex-direction:row; flex-wrap:nowrap; overflow-x:auto; padding:12px 0 2px; scrollbar-width:thin; }
+  .campus-dashboard .sidebar-section-label { display:none; }
+  .campus-dashboard .dashboard-sidebar button.sidebar-link { white-space:nowrap; width:auto; flex-shrink:0; }
+  .campus-dashboard .sidebar-bottom { padding:10px 0 0; margin-top:7px; border-top:1px solid rgba(255,255,255,.12); }
+  .campus-dashboard .sidebar-user { border:0; }
+  .campus-dashboard .dashboard-topbar { padding:15px 20px; }
+  .campus-dashboard .dashboard-main { padding:20px; }
+}
