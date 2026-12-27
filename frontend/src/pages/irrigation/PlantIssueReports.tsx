@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { getCurrentUser } from '../../services/authService'
 import { plantIssueService, type PlantIssueReport, type PlantIssueStatus } from '../../services/plantIssueService'
 import './PlantIssueReports.css'
+import ReportingZoneSelect from './ReportingZoneSelect'
 
 const MAX_FILE_BYTES = 3 * 1024 * 1024
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -16,6 +17,7 @@ export default function PlantIssueReports() {
   const [canReview, setCanReview] = useState(false)
   const [canUpdate, setCanUpdate] = useState(false)
   const [location, setLocation] = useState('')
+  const [zoneCode, setZoneCode] = useState('')
   const [description, setDescription] = useState('')
   const [photo, setPhoto] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -86,7 +88,8 @@ export default function PlantIssueReports() {
     setError('')
     setMessage('')
     try {
-      await plantIssueService.submit(location.trim(), description.trim(), photo)
+      await plantIssueService.submit(location.trim(), description.trim(), photo, zoneCode)
+      setZoneCode('')
       setLocation('')
       setDescription('')
       setPhoto(null)
@@ -154,6 +157,7 @@ export default function PlantIssueReports() {
             {photo ? `Selected: ${photo.name}` : 'Please avoid photographing people or personal information.'}
           </small>
 
+          <ReportingZoneSelect value={zoneCode} onChange={setZoneCode} disabled={submitting} />
           <label htmlFor="plant-issue-location">Campus location <span aria-hidden="true">*</span></label>
           <input
             id="plant-issue-location"
@@ -207,6 +211,7 @@ export default function PlantIssueReports() {
                         {report.status}
                       </span>
                     </div>
+                    {report.zoneName && <p>Zone: {report.zoneName}</p>}
                     {report.description && <p>{report.description}</p>}
                     <small>{formatDate(report.createdAt)}{canReview && report.isMine ? ' · Your report' : ''}</small>
                     {canUpdate && (

@@ -29,6 +29,9 @@ async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 export const irrigationService = {
+  getReportingZones: (signal?: AbortSignal) =>
+    apiGet<IrrigationZone[]>('/api/irrigation/reports/zones', signal),
+
   getZones: (signal?: AbortSignal) =>
     apiGet<IrrigationZone[]>('/api/irrigation/zones', signal),
 

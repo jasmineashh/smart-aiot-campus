@@ -122,8 +122,9 @@ public static class IrrigationWorkflowEndpoints
                 await using var conn = await OpenAsync(cfg, ct);
                 const string sql = """
                     SELECT r.id,r.campus_location,r.status,r.created_at,r.reporter_user_id,
-                           COALESCE(u."FullName",r.reporter_user_id),r.description
+                           COALESCE(u."FullName",r.reporter_user_id),r.description,z.code,z.name
                     FROM irrigation.plant_issue_reports r LEFT JOIN public."AspNetUsers" u ON u."Id"=r.reporter_user_id
+                    LEFT JOIN irrigation.zones z ON z.id=r.zone_id
                     ORDER BY r.created_at DESC LIMIT 150
                     """;
                 await using var cmd = new NpgsqlCommand(sql, conn);
@@ -132,6 +133,7 @@ public static class IrrigationWorkflowEndpoints
                 while (await r.ReadAsync(ct)) rows.Add(new {
                     id=r.GetGuid(0), location=r.GetString(1), status=r.GetString(2), createdAt=r.GetDateTime(3),
                     requesterUserId=r.GetString(4), requesterName=r.GetString(5),
+                    zoneCode=r.IsDBNull(7)?null:r.GetString(7), zoneName=r.IsDBNull(8)?null:r.GetString(8),
                     description=r.IsDBNull(6)?null:r.GetString(6), photoUrl=$"/api/irrigation/reports/{r.GetGuid(0)}/photo"
                 });
                 return Results.Ok(rows);
@@ -154,8 +156,9 @@ public static class IrrigationWorkflowEndpoints
                            COALESCE(CASE WHEN t.source_type='Plant Issue' THEN rp."FullName"
                                WHEN t.source_type='Office Care' THEN cp."FullName"
                                WHEN t.source_type='Admin Task' THEN adu."FullName" END,'Unknown'),
-                           ad.instructions, ad.priority, ad.due_at
+                           ad.instructions, ad.priority, ad.due_at, z.code, z.name
                     FROM irrigation.staff_tasks t
+                    LEFT JOIN irrigation.zones z ON z.id=t.zone_id
                     LEFT JOIN public."AspNetUsers" st ON st."Id"=t.assigned_staff_id
                     LEFT JOIN irrigation.plant_issue_reports p ON p.id=t.source_id AND t.source_type='Plant Issue'
                     LEFT JOIN irrigation.office_care_requests c ON c.id=t.source_id AND t.source_type='Office Care'
@@ -179,7 +182,8 @@ public static class IrrigationWorkflowEndpoints
                     photoUrl=r.GetString(1)=="Plant Issue"?$"/api/irrigation/reports/{r.GetGuid(2)}/photo":(string?)null,
                     details=r.IsDBNull(10)?null:r.GetString(10),
                     priority=r.IsDBNull(11)?null:r.GetString(11),
-                    dueAt=r.IsDBNull(12)?(DateTime?)null:r.GetDateTime(12)
+                    dueAt=r.IsDBNull(12)?(DateTime?)null:r.GetDateTime(12),
+                    zoneCode=r.IsDBNull(13)?null:r.GetString(13), zoneName=r.IsDBNull(14)?null:r.GetString(14)
                 });
                 return Results.Ok(rows);
             }
@@ -212,16 +216,23 @@ public static class IrrigationWorkflowEndpoints
                     if ((bool)(await check.ExecuteScalarAsync(ct))! == false)
                         return Results.BadRequest(new { message="Selected user is not active irrigation staff." });
                 }
-                string table = input.SourceType == "Plant Issue" ? "irrigation.plant_issue_reports" : "irrigation.office_care_requests";
-                string locationColumn = input.SourceType == "Plant Issue" ? "campus_location" : "location";
-                await using var source = new NpgsqlCommand($"SELECT {locationColumn} FROM {table} WHERE id=@id FOR UPDATE",conn,tx);
-                source.Parameters.AddWithValue("id",input.SourceId.Value);
-                var location = (string?)await source.ExecuteScalarAsync(ct);
-                if (location is null) return Results.NotFound(new { message="Request not found." });
+                var sourceSql = input.SourceType == "Plant Issue"
+                    ? "SELECT campus_location, zone_id FROM irrigation.plant_issue_reports WHERE id=@id FOR UPDATE"
+                    : "SELECT location, NULL::uuid FROM irrigation.office_care_requests WHERE id=@id FOR UPDATE";
+                string location;
+                Guid? zoneId;
+                await using (var source = new NpgsqlCommand(sourceSql, conn, tx))
+                {
+                    source.Parameters.AddWithValue("id", input.SourceId.Value);
+                    await using var reader = await source.ExecuteReaderAsync(ct);
+                    if (!await reader.ReadAsync(ct)) return Results.NotFound(new { message="Request not found." });
+                    location = reader.GetString(0);
+                    zoneId = reader.IsDBNull(1) ? null : reader.GetGuid(1);
+                }
                 var title = input.SourceType=="Plant Issue"?"Inspect reported plant":"Office plant care request";
                 const string insert = """
-                    INSERT INTO irrigation.staff_tasks(source_type,source_id,title,location,assigned_staff_id,assigned_by)
-                    VALUES(@type,@source,@title,@location,@staff,@admin)
+                    INSERT INTO irrigation.staff_tasks(source_type,source_id,title,location,assigned_staff_id,assigned_by,zone_id)
+                    VALUES(@type,@source,@title,@location,@staff,@admin,@zoneId)
                     ON CONFLICT (source_type,source_id) DO NOTHING RETURNING id
                     """;
                 await using var cmd = new NpgsqlCommand(insert,conn,tx);
@@ -229,6 +240,7 @@ public static class IrrigationWorkflowEndpoints
                 cmd.Parameters.AddWithValue("source",input.SourceId.Value);
                 cmd.Parameters.AddWithValue("title",title);
                 cmd.Parameters.AddWithValue("location",location);
+                cmd.Parameters.Add("zoneId", NpgsqlDbType.Uuid).Value = (object?)zoneId ?? DBNull.Value;
                 cmd.Parameters.AddWithValue("staff",input.StaffUserId);
                 cmd.Parameters.AddWithValue("admin",adminId);
                 var taskId = await cmd.ExecuteScalarAsync(ct);

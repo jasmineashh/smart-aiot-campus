@@ -3,6 +3,8 @@ export type PlantIssueStatus = 'Pending' | 'In Progress' | 'Resolved'
 export interface PlantIssueReport {
   id: string
   location: string
+  zoneCode: string | null
+  zoneName: string | null
   description: string | null
   status: PlantIssueStatus
   createdAt: string
@@ -41,10 +43,11 @@ export const plantIssueService = {
     return response.json() as Promise<PlantIssueReport[]>
   },
 
-  async submit(location: string, description: string, photo: File): Promise<void> {
+  async submit(location: string, description: string, photo: File, zoneCode?: string): Promise<void> {
     const token = await getCsrfToken()
     const body = new FormData()
     body.append('location', location)
+    if (zoneCode) body.append('zoneCode', zoneCode)
     body.append('description', description)
     body.append('photo', photo)
     const response = await fetch('/api/irrigation/reports', {

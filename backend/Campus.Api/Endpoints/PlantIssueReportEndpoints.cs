@@ -18,7 +18,26 @@ public static class PlantIssueReportEndpoints
         var reports = app.MapGroup("/api/irrigation/reports")
             .RequireAuthorization(policy => policy.RequireRole("Student", "Professor", "Staff", "Admin"));
 
-        // Students and professors see only their own submissions; Staff/Admin see the queue.
+        reports.MapGet("/zones", async Task<IResult> (IConfiguration config, ILoggerFactory loggers, CancellationToken ct) =>
+        {
+            try
+            {
+                await using var conn = await OpenAsync(config, ct);
+                await using var cmd = new NpgsqlCommand(ReportingZones.ListSql, conn);
+                await using var reader = await cmd.ExecuteReaderAsync(ct);
+                var zones = new List<object>();
+                while (await reader.ReadAsync(ct))
+                    zones.Add(new { code = reader.GetString(0), name = reader.GetString(1) });
+                return Results.Ok(zones);
+            }
+            catch (Exception ex)
+            {
+                loggers.CreateLogger("PlantIssueReports").LogError(ex, "Unable to list reporting zones");
+                return Results.Problem("Reporting zones are unavailable.", statusCode: 503);
+            }
+        });
+
+        // Staff see assigned reports, admins see the queue, and reporters see their own submissions.
         reports.MapGet("", async Task<IResult> (HttpContext http, IConfiguration config,
             ILoggerFactory loggers, CancellationToken ct) =>
         {
@@ -29,15 +48,16 @@ public static class PlantIssueReportEndpoints
             {
                 await using var conn = await OpenAsync(config, ct);
                 const string sql = """
-                    SELECT id, campus_location, description, status, created_at,
-                           updated_at, reporter_user_id
-                    FROM irrigation.plant_issue_reports
+                    SELECT p.id, campus_location, description, status, p.created_at,
+                           updated_at, reporter_user_id, z.code, z.name
+                    FROM irrigation.plant_issue_reports p
+                    LEFT JOIN irrigation.zones z ON z.id = p.zone_id
                     WHERE (@reviewer OR reporter_user_id = @userId OR (@isStaff AND EXISTS (
                         SELECT 1 FROM irrigation.staff_tasks t
                         WHERE t.source_type = 'Plant Issue'
-                          AND t.source_id = irrigation.plant_issue_reports.id
+                          AND t.source_id = p.id
                           AND t.assigned_staff_id = @userId)))
-                    ORDER BY created_at DESC
+                    ORDER BY p.created_at DESC
                     LIMIT 100
                     """;
                 await using var cmd = new NpgsqlCommand(sql, conn);
@@ -58,6 +78,8 @@ public static class PlantIssueReportEndpoints
                         createdAt = reader.GetFieldValue<DateTime>(4),
                         updatedAt = reader.GetFieldValue<DateTime>(5),
                         isMine = reader.GetString(6) == userId,
+                        zoneCode = reader.IsDBNull(7) ? null : reader.GetString(7),
+                        zoneName = reader.IsDBNull(8) ? null : reader.GetString(8),
                         photoUrl = $"/api/irrigation/reports/{id}/photo"
                     });
                 }
@@ -110,10 +132,11 @@ public static class PlantIssueReportEndpoints
             {
                 var id = Guid.NewGuid();
                 await using var conn = await OpenAsync(config, ct);
-                const string sql = """
+                const string sql = $"""
                     INSERT INTO irrigation.plant_issue_reports
-                        (id, reporter_user_id, campus_location, description, image_mime, image_bytes)
-                    VALUES (@id, @userId, @location, @description, @mime, @image)
+                        (id, reporter_user_id, campus_location, description, image_mime, image_bytes, zone_id)
+                    SELECT @id, @userId, @location, @description, @mime, @image, zone.id
+                    FROM ({ReportingZones.SelectionSql}) zone
                     """;
                 await using var cmd = new NpgsqlCommand(sql, conn);
                 cmd.Parameters.Add("id", NpgsqlDbType.Uuid).Value = id;
@@ -123,7 +146,8 @@ public static class PlantIssueReportEndpoints
                     string.IsNullOrWhiteSpace(description) ? DBNull.Value : (object)description;
                 cmd.Parameters.Add("mime", NpgsqlDbType.Varchar).Value = mime;
                 cmd.Parameters.Add("image", NpgsqlDbType.Bytea).Value = image;
-                await cmd.ExecuteNonQueryAsync(ct);
+                ReportingZones.BindSelection(cmd, form["zoneCode"].ToString());
+                if (await cmd.ExecuteNonQueryAsync(ct) == 0) return ReportingZones.InvalidSelection();
                 return Results.Created($"/api/irrigation/reports/{id}", new
                 {
                     id,

@@ -111,7 +111,10 @@ function TaskBoard({ admin }: { admin: boolean }) {
 
   const alreadyAssigned = new Set(tasks.map(t => `${t.sourceType}|${t.sourceId}`))
   const candidates = admin ? [
-    ...reports.filter(r => r.status !== 'Resolved' && !alreadyAssigned.has(`Plant Issue|${r.id}`)).map(r => ({ id: `Plant Issue|${r.id}`, label: `Plant issue · ${r.location} · ${r.requesterName}` })),
+    ...reports.filter(r => r.status !== 'Resolved' && !alreadyAssigned.has(`Plant Issue|${r.id}`)).map(r => ({
+      id: `Plant Issue|${r.id}`,
+      label: ['Plant issue', r.zoneName, r.location, r.requesterName].filter(Boolean).join(' · '),
+    })),
     ...care.filter(c => c.status !== 'Completed' && c.status !== 'Rejected' && !alreadyAssigned.has(`Office Care|${c.id}`)).map(c => ({ id: `Office Care|${c.id}`, label: `${c.service} · ${c.location} · ${c.requesterName}` })),
   ] : []
 
@@ -149,7 +152,9 @@ function TaskBoard({ admin }: { admin: boolean }) {
     <div className="irx-card"><div className="irx-headerline"><h3>{admin ? 'All team tasks' : 'My tasks'}</h3><button className="irx-secondary" type="button" onClick={() => void load()}>Refresh</button></div>
       {!tasks.length ? <p className="irx-muted">No assigned tasks yet.</p> : <div className="irx-task-grid">{tasks.map(task => <article className="irx-task" key={task.id}>
         <div className="irx-headerline"><span className="irx-overline">{task.sourceType}</span><span className="irx-pill">{task.status === "Assigned" ? "Pending" : task.status === "Completed" ? "Resolved" : task.status}</span></div>
-        <h4>{task.title}</h4><p><strong>Location:</strong> {task.location}</p><p><strong>Requested by:</strong> {task.requesterName}</p>
+        <h4>{task.title}</h4>
+        {task.zoneName && <p><strong>Zone:</strong> {task.zoneName}</p>}
+        <p><strong>Location:</strong> {task.location}</p><p><strong>Requested by:</strong> {task.requesterName}</p>
         {task.priority && <p className="irx-task-meta"><strong>Priority:</strong> {task.priority}</p>}
         {task.details && <p className="irx-task-meta"><strong>Instructions:</strong> {task.details}</p>}
         {task.dueAt && <p className="irx-task-meta"><strong>Due:</strong> {dateText(task.dueAt)}</p>}

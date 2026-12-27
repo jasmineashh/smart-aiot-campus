@@ -1,4 +1,5 @@
 import './IrrigationDirectTask.css'
+import ReportingZoneSelect from './ReportingZoneSelect'
 import { useState, type FormEvent } from 'react'
 import { workflowService, type IrrigationStaff } from '../../services/irrigationWorkflowService'
 
@@ -10,6 +11,7 @@ interface Props {
 export default function IrrigationDirectTaskForm({ staff, onCreated }: Props) {
   const [title, setTitle] = useState('')
   const [location, setLocation] = useState('')
+  const [zoneCode, setZoneCode] = useState('')
   const [instructions, setInstructions] = useState('')
   const [priority, setPriority] = useState<'Low' | 'Normal' | 'High'>('Normal')
   const [dueLocal, setDueLocal] = useState('')
@@ -38,6 +40,7 @@ export default function IrrigationDirectTaskForm({ staff, onCreated }: Props) {
       await workflowService.createDirectTask({
         title: title.trim(),
         location: location.trim(),
+        zoneCode: zoneCode || undefined,
         instructions: instructions.trim(),
         priority,
         dueAt: date?.toISOString() ?? null,
@@ -45,6 +48,7 @@ export default function IrrigationDirectTaskForm({ staff, onCreated }: Props) {
       })
       setTitle('')
       setLocation('')
+      setZoneCode('')
       setInstructions('')
       setPriority('Normal')
       setDueLocal('')
@@ -66,6 +70,7 @@ export default function IrrigationDirectTaskForm({ staff, onCreated }: Props) {
     </div>
     <form className="irx-direct-grid" onSubmit={event => void submit(event)}>
       <label>Task title *<input value={title} maxLength={160} required minLength={3} onChange={e => setTitle(e.target.value)} placeholder="e.g. Inspect irrigation line" /></label>
+      <ReportingZoneSelect value={zoneCode} onChange={setZoneCode} disabled={busy} />
       <label>Campus location *<input value={location} maxLength={120} required minLength={3} onChange={e => setLocation(e.target.value)} placeholder="e.g. Garden A" /></label>
       <label>Assign to gardener *<select value={staffId || staff[0]?.id || ''} required onChange={e => setStaffId(e.target.value)}><option value="">Select staff</option>{staff.map(s => <option key={s.id} value={s.id}>{s.fullName} ({s.universityId})</option>)}</select></label>
       <label>Priority<select value={priority} onChange={e => setPriority(e.target.value as 'Low' | 'Normal' | 'High')}><option>Low</option><option>Normal</option><option>High</option></select></label>

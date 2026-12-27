@@ -15,7 +15,8 @@ public static class IrrigationDirectTaskEndpoints
         string? Instructions,
         string? Priority,
         DateTimeOffset? DueAt,
-        string? StaffUserId);
+        string? StaffUserId,
+        string? ZoneCode = null);
 
     public static IEndpointRouteBuilder MapIrrigationDirectTaskEndpoints(this WebApplication app)
     {
@@ -82,13 +83,15 @@ public static class IrrigationDirectTaskEndpoints
                     }
                 }
 
-                const string createSource = """
+                const string createSource = $"""
                     INSERT INTO irrigation.admin_tasks
-                        (created_by, title, location, instructions, priority, due_at)
-                    VALUES (@actor, @title, @location, @instructions, @priority, @dueAt)
-                    RETURNING id
+                        (created_by, title, location, instructions, priority, due_at, zone_id)
+                    SELECT @actor, @title, @location, @instructions, @priority, @dueAt, zone.id
+                    FROM ({ReportingZones.SelectionSql}) zone
+                    RETURNING id, zone_id
                     """;
                 Guid sourceId;
+                Guid? zoneId;
                 await using (var create = new NpgsqlCommand(createSource, connection, transaction))
                 {
                     create.Parameters.AddWithValue("actor", actorId);
@@ -99,19 +102,24 @@ public static class IrrigationDirectTaskEndpoints
                     create.Parameters.Add("dueAt", NpgsqlDbType.TimestampTz).Value = input.DueAt.HasValue
                         ? (object)input.DueAt.Value.UtcDateTime
                         : DBNull.Value;
-                    sourceId = (Guid)(await create.ExecuteScalarAsync(ct))!;
+                    ReportingZones.BindSelection(create, input.ZoneCode);
+                    await using var reader = await create.ExecuteReaderAsync(ct);
+                    if (!await reader.ReadAsync(ct)) return ReportingZones.InvalidSelection();
+                    sourceId = reader.GetGuid(0);
+                    zoneId = reader.IsDBNull(1) ? null : reader.GetGuid(1);
                 }
 
                 const string createTask = """
                     INSERT INTO irrigation.staff_tasks
-                        (source_type, source_id, title, location, assigned_staff_id, assigned_by)
-                    VALUES ('Admin Task', @source, @title, @location, @staff, @actor)
+                        (source_type, source_id, title, location, assigned_staff_id, assigned_by, zone_id)
+                    VALUES ('Admin Task', @source, @title, @location, @staff, @actor, @zoneId)
                     RETURNING id
                     """;
                 Guid taskId;
                 await using (var create = new NpgsqlCommand(createTask, connection, transaction))
                 {
                     create.Parameters.AddWithValue("source", sourceId);
+                    create.Parameters.Add("zoneId", NpgsqlDbType.Uuid).Value = (object?)zoneId ?? DBNull.Value;
                     create.Parameters.AddWithValue("title", title);
                     create.Parameters.AddWithValue("location", location);
                     create.Parameters.AddWithValue("staff", staffUserId);

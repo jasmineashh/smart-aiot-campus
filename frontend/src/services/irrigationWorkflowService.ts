@@ -15,6 +15,8 @@ export interface CareRequest {
   requesterName: string
 }
 export interface WorkTask {
+  zoneCode: string | null
+  zoneName: string | null
   id: string
   sourceType: WorkSource
   sourceId: string
@@ -36,6 +38,8 @@ export interface IrrigationStaff {
   universityId: string
 }
 export interface PlantReportForAdmin {
+  zoneCode: string | null
+  zoneName: string | null
   id: string
   location: string
   description: string | null
@@ -111,6 +115,7 @@ export const workflowService = {
   assignTask: (sourceType: WorkSource, sourceId: string, staffUserId: string) =>
     request<{ id: string }>('/tasks', 'POST', { sourceType, sourceId, staffUserId }),
   createDirectTask: (data: {
+    zoneCode?: string
     title: string
     location: string
     instructions: string

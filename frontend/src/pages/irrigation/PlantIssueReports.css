@@ -13,8 +13,9 @@
 .plant-issue-panel-heading p { margin:5px 0 0;color:#8092a3;font-size:12px; }
 .plant-issue-panel label:not(.plant-issue-dropzone) { display:block;margin:15px 0 8px;font-weight:700;font-size:12px;color:#34536c; }
 .plant-issue-panel label small {font-weight:400;color:#8696a6;}
-.plant-issue-panel input:not([type=file]),.plant-issue-panel textarea { width:100%;box-sizing:border-box;border-radius:11px;border:1px solid #d7e1e7;background:#fff;color:#18324a;outline:none;padding:12px 13px;font:inherit;font-size:13px;resize:vertical; }
-.plant-issue-panel input:not([type=file]):focus,.plant-issue-panel textarea:focus { border-color:#148a6c;box-shadow:0 0 0 3px rgba(20,138,108,.12); }
+.plant-issue-panel select { display:block;margin-top:8px;font-weight:400; }
+.plant-issue-panel input:not([type=file]),.plant-issue-panel select,.plant-issue-panel textarea { width:100%;box-sizing:border-box;border-radius:11px;border:1px solid #d7e1e7;background:#fff;color:#18324a;outline:none;padding:12px 13px;font:inherit;font-size:13px;resize:vertical; }
+.plant-issue-panel input:not([type=file]):focus,.plant-issue-panel select:focus,.plant-issue-panel textarea:focus { border-color:#148a6c;box-shadow:0 0 0 3px rgba(20,138,108,.12); }
 .plant-issue-dropzone { min-height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;border:1.5px dashed #a6c9bd;border-radius:14px;cursor:pointer;overflow:hidden;background:#f7fcfa;gap:6px; }
 .plant-issue-dropzone:hover { border-color:#168a6d;background:#f1faf6; }
 .plant-issue-photo-symbol { width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#e5f5ee;color:#168468;font-size:27px;font-weight:400; }
