@@ -1,11 +1,15 @@
 using System.Security.Claims;
+using Campus.Api.Services;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Mvc;
 using Npgsql;
 using NpgsqlTypes;
 
 namespace Campus.Api.Endpoints;
 
-// Standalone manual plant-care reporting feature. No AI, camera analysis, or sensor coupling.
+// Manual plant-care reporting feature. No camera analysis or sensor coupling.
+// Optional AI suggestion (plant-ai service, PlantAi:Enabled): plant + leaf symptom, shown to reviewers only;
+// it never changes the report status. Reports are saved even when the AI service is off or down.
 // Images are stored in a restricted PostgreSQL table for this small development prototype.
 public static class PlantIssueReportEndpoints
 {
@@ -38,20 +42,27 @@ public static class PlantIssueReportEndpoints
         });
 
         // Staff see assigned reports, admins see the queue, and reporters see their own submissions.
-        reports.MapGet("", async Task<IResult> (HttpContext http, IConfiguration config,
+        reports.MapGet("", async Task<IResult> (HttpContext http, [FromServices] PlantAiClient ai, IConfiguration config,
             ILoggerFactory loggers, CancellationToken ct) =>
         {
             var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
             var reviewer = http.User.IsInRole("Admin");
+            // AI suggestion columns are read only for reviewers and only when plant-ai is enabled,
+            // so this query is unchanged until script 08 is applied and PlantAi:Enabled=true.
+            var withAi = ai.Enabled && IsReviewer(http.User);
             try
             {
                 await using var conn = await OpenAsync(config, ct);
-                const string sql = """
-                    SELECT p.id, campus_location, description, status, p.created_at,
+                const string columns = """
+                    p.id, campus_location, description, status, p.created_at,
                            updated_at, reporter_user_id, z.code, z.name
+                    """;
+                const string from = """
                     FROM irrigation.plant_issue_reports p
                     LEFT JOIN irrigation.zones z ON z.id = p.zone_id
+                    """;
+                const string where = """
                     WHERE (@reviewer OR reporter_user_id = @userId OR (@isStaff AND EXISTS (
                         SELECT 1 FROM irrigation.staff_tasks t
                         WHERE t.source_type = 'Plant Issue'
@@ -60,7 +71,9 @@ public static class PlantIssueReportEndpoints
                     ORDER BY p.created_at DESC
                     LIMIT 100
                     """;
-                await using var cmd = new NpgsqlCommand(sql, conn);
+                const string sql = $"SELECT {columns}\n{from}\n{where}";
+                const string sqlWithAi = $"SELECT {columns},\n{PlantIssueAiStore.SelectColumnsSql}\n{from}\n{PlantIssueAiStore.JoinSql}\n{where}";
+                await using var cmd = new NpgsqlCommand(withAi ? sqlWithAi : sql, conn);
                 cmd.Parameters.Add("reviewer", NpgsqlDbType.Boolean).Value = reviewer;
                 cmd.Parameters.Add("isStaff", NpgsqlDbType.Boolean).Value = http.User.IsInRole("Staff");
                 cmd.Parameters.Add("userId", NpgsqlDbType.Text).Value = userId;
@@ -80,7 +93,8 @@ public static class PlantIssueReportEndpoints
                         isMine = reader.GetString(6) == userId,
                         zoneCode = reader.IsDBNull(7) ? null : reader.GetString(7),
                         zoneName = reader.IsDBNull(8) ? null : reader.GetString(8),
-                        photoUrl = $"/api/irrigation/reports/{id}/photo"
+                        photoUrl = $"/api/irrigation/reports/{id}/photo",
+                        ai = withAi ? PlantIssueAiStore.Read(reader, 9) : null
                     });
                 }
                 return Results.Ok(rows);
@@ -88,13 +102,15 @@ public static class PlantIssueReportEndpoints
             catch (Exception ex)
             {
                 loggers.CreateLogger("PlantIssueReports").LogError(ex, "Unable to list plant reports");
-                return Results.Problem("Plant report data unavailable. Check the dev-irrigation database migration.", statusCode: 503);
+                return Results.Problem(withAi
+                    ? "Plant report data unavailable. Check that script 08_plant_issue_ai_diagnoses.sql is applied, or set PlantAi:Enabled=false."
+                    : "Plant report data unavailable. Check the dev-irrigation database migration.", statusCode: 503);
             }
         });
 
         // Multipart upload with CSRF, server-side file signature and size validation.
         reports.MapPost("", async Task<IResult> (HttpContext http, IAntiforgery antiforgery,
-            IConfiguration config, ILoggerFactory loggers, CancellationToken ct) =>
+            [FromServices] PlantAiClient ai, IConfiguration config, ILoggerFactory loggers, CancellationToken ct) =>
         {
             var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
@@ -148,6 +164,9 @@ public static class PlantIssueReportEndpoints
                 cmd.Parameters.Add("image", NpgsqlDbType.Bytea).Value = image;
                 ReportingZones.BindSelection(cmd, form["zoneCode"].ToString());
                 if (await cmd.ExecuteNonQueryAsync(ct) == 0) return ReportingZones.InvalidSelection();
+                // Optional AI suggestion for reviewers; failures are logged and never block the report.
+                await PlantIssueAiStore.TryDiagnoseAndSaveAsync(ai, conn, id, image, mime,
+                    loggers.CreateLogger("PlantIssueReports"), ct);
                 return Results.Created($"/api/irrigation/reports/{id}", new
                 {
                     id,
@@ -202,7 +221,50 @@ public static class PlantIssueReportEndpoints
             }
         });
 
-        // No diagnosis: reviewer just moves a human-submitted ticket through workflow states.
+        // Lets the admin page show the "AI check" button only when plant-ai is enabled.
+        reports.MapGet("/ai-status", ([FromServices] PlantAiClient ai) => Results.Ok(new { enabled = ai.Enabled }))
+            .RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+        // Admin runs (or re-runs) the AI suggestion, e.g. for reports sent before plant-ai was enabled.
+        reports.MapPost("/{id:guid}/diagnose", async Task<IResult> (Guid id, HttpContext http,
+            IAntiforgery antiforgery, [FromServices] PlantAiClient ai, IConfiguration config,
+            ILoggerFactory loggers, CancellationToken ct) =>
+        {
+            if (!await IsValidCsrfAsync(http, antiforgery))
+                return Results.BadRequest(new { message = "Invalid request token." });
+            if (!ai.Enabled)
+                return Results.Problem("Plant AI is not enabled on this server.", statusCode: 503);
+            try
+            {
+                await using var conn = await OpenAsync(config, ct);
+                byte[] image;
+                string mime;
+                await using (var cmd = new NpgsqlCommand(
+                    "SELECT image_mime, image_bytes FROM irrigation.plant_issue_reports WHERE id = @id", conn))
+                {
+                    cmd.Parameters.Add("id", NpgsqlDbType.Uuid).Value = id;
+                    await using var reader = await cmd.ExecuteReaderAsync(ct);
+                    if (!await reader.ReadAsync(ct)) return Results.NotFound();
+                    mime = reader.GetString(0);
+                    image = (byte[])reader.GetValue(1);
+                }
+                var dx = await ai.DiagnoseAsync(image, mime, ct);
+                await PlantIssueAiStore.SaveAsync(conn, id, dx, ct);
+                return Results.Ok(new { id, ai = PlantIssueAiStore.ToResponse(dx) });
+            }
+            catch (PlantAiRequestException ex)
+            {
+                return Results.Problem($"Plant AI could not analyse this photo ({ex.Code}).",
+                    statusCode: ex.Status is 400 or 413 or 415 ? 422 : 503);
+            }
+            catch (Exception ex)
+            {
+                loggers.CreateLogger("PlantIssueReports").LogError(ex, "Unable to run plant AI diagnosis");
+                return Results.Problem("Could not run the AI check.", statusCode: 503);
+            }
+        }).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+        // Reviewer moves a human-submitted ticket through workflow states (the AI suggestion never does).
         reports.MapPatch("/{id:guid}/status", async Task<IResult> (Guid id, UpdatePlantIssueStatus input,
             HttpContext http, IAntiforgery antiforgery, IConfiguration config,
             ILoggerFactory loggers, CancellationToken ct) =>

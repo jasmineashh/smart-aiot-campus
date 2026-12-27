@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { getCurrentUser } from '../../services/authService'
 import { plantIssueService, type PlantIssueReport, type PlantIssueStatus } from '../../services/plantIssueService'
 import './PlantIssueReports.css'
+import PlantAiSuggestion from './PlantAiSuggestion'
 import ReportingZoneSelect from './ReportingZoneSelect'
 
 const MAX_FILE_BYTES = 3 * 1024 * 1024
@@ -24,6 +25,7 @@ export default function PlantIssueReports() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [updatingId, setUpdatingId] = useState<string | null>(null)
+  const [aiEnabled, setAiEnabled] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -48,6 +50,11 @@ export default function PlantIssueReports() {
       if (!controller.signal.aborted) {
         setCanReview(Boolean(user?.roles.some((role) => role === 'Staff' || role === 'Admin')))
         setCanUpdate(Boolean(user?.roles.includes('Admin')))
+        if (user?.roles.includes('Admin')) {
+          void plantIssueService.aiEnabled(controller.signal)
+            .then((enabled) => { if (!controller.signal.aborted) setAiEnabled(enabled) })
+            .catch(() => { /* AI check button simply stays hidden. */ })
+        }
       }
     }).catch(() => { /* Existing authentication flow handles session errors. */ })
     return () => controller.abort()
@@ -112,6 +119,21 @@ export default function PlantIssueReports() {
       await refreshReports()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to update status.')
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  async function runAiCheck(report: PlantIssueReport) {
+    setUpdatingId(report.id)
+    setMessage('')
+    setError('')
+    try {
+      await plantIssueService.diagnose(report.id)
+      setMessage('AI suggestion updated.')
+      await refreshReports()
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to run the AI check.')
     } finally {
       setUpdatingId(null)
     }
@@ -213,6 +235,7 @@ export default function PlantIssueReports() {
                     </div>
                     {report.zoneName && <p>Zone: {report.zoneName}</p>}
                     {report.description && <p>{report.description}</p>}
+                    {canReview && report.ai && <PlantAiSuggestion ai={report.ai} />}
                     <small>{formatDate(report.createdAt)}{canReview && report.isMine ? ' · Your report' : ''}</small>
                     {canUpdate && (
                       <div className="plant-issue-review-actions">
@@ -228,6 +251,15 @@ export default function PlantIssueReports() {
                               {updatingId === report.id ? 'Saving…' : `Mark ${status}`}
                             </button>
                           ))}
+                        {aiEnabled && (
+                          <button
+                            type="button"
+                            disabled={updatingId === report.id}
+                            onClick={() => void runAiCheck(report)}
+                          >
+                            {updatingId === report.id ? 'Checking…' : report.ai ? 'Re-run AI check' : 'Run AI check'}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>

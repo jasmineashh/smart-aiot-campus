@@ -80,6 +80,38 @@ All requests need header `X-Plant-Service-Key: <key>`.
 For `not_supported_plant` / `unsure_plant`, `symptom` is `null` and `top2` is empty.
 Errors: `{"error": "<code>"}` with 400 / 401 / 404 / 408 / 413 / 415 / 500 / 503 / 504 (same style as the LPR API).
 
+## Backend integration: plant issue reports
+```
+student uploads a report photo ──► backend saves the report (as before)
+                                     └─► PlantAiClient ──► plant-ai (127.0.0.1:8767)
+                                           └─► irrigation.plant_issue_ai_diagnoses
+admin / staff report list ──► shows "AI suggestion" box (+ admin "Run AI check" button)
+```
+- **Off by default** (`PlantAi:Enabled=false`): the report flow and the list query stay exactly as before.
+- The AI result is a **suggestion for reviewers** (Staff/Admin). Students do not see it. It never changes the report status.
+- A report is always saved, even when plant-ai is off, down or slow (8 s timeout); the problem is only logged.
+
+| piece | file |
+|---|---|
+| DB table (new, additive) | `backend/database/irrigation/08_plant_issue_ai_diagnoses.sql` |
+| HTTP client | `backend/Campus.Api/Services/PlantAiClient.cs` (registered in `Program.cs`) |
+| save / read result | `backend/Campus.Api/Services/PlantIssueAiStore.cs` |
+| endpoints | `PlantIssueReportEndpoints.cs`: AI call after a report is saved; `ai` field in the list (reviewers); `GET /ai-status` and `POST /{id}/diagnose` (Admin) |
+| UI | `frontend/src/pages/irrigation/PlantAiSuggestion.tsx` + small changes in `PlantIssueReports.tsx`, `plantIssueService.ts` |
+| tests | `backend/Campus.Api.Tests/PlantAiClientTests.cs`, `PlantIssueAiEndpointTests.cs`, `plant-ai/tests/` |
+
+### Turn it on (development)
+1. Apply `08_plant_issue_ai_diagnoses.sql` to the Neon branch the backend uses (we tested it on `dev-ai-plants`).
+2. Start plant-ai with a key (see "Run the service").
+3. Start the backend with the same key:
+   ```
+   set PlantAi__Enabled=true
+   set PlantAi__ServiceKey=<same key as PLANT_AI_SERVICE_KEY>
+   dotnet run --project backend\Campus.Api\Campus.Api.csproj
+   ```
+4. Submit a report with a leaf photo, then open the reports list as Admin: the "AI suggestion" box appears.
+   Older reports: click **Run AI check**.
+
 ## Results and limits (be honest in the UI)
 - Results are **symptom-like** ("Rust-like symptoms"), not a lab diagnosis. Always show the top-2: Rust and Leaf_Spot are often confused.
 - Model 1 (iNaturalist test, unseen photographers): 90.1 %. On 43 web images of diseased mint: 38/43 recognised as Mint.

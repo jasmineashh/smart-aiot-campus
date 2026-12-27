@@ -91,6 +91,16 @@ builder.Services.AddHttpClient<Campus.Api.Services.ParkingLprClient>()
     })
     .RedactLoggedHeaders(new[] { "X-Lpr-Service-Key", "X-Lpr-Client-Key" });
 
+// Local plant-ai bridge (plant + leaf symptom suggestion); off unless PlantAi:Enabled=true.
+builder.Services.AddHttpClient<Campus.Api.Services.PlantAiClient>()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseProxy = false,
+        UseCookies = false
+    })
+    .RedactLoggedHeaders(new[] { "X-Plant-Service-Key" });
+
 // Persistent parking-access journal and transient capture consensus.
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<Campus.Api.Services.IParkingAccessJournal, Campus.Api.Services.PostgresParkingAccessJournal>();
