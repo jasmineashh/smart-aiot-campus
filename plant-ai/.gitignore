@@ -1,0 +1,17 @@
+# Model weights are NOT stored in git (each ONNX file is ~111 MB; GitHub limit is 100 MB).
+# Put model1_plant.onnx and model2_symptom.onnx in plant-ai/models/ (see README.md).
+models/
+*.onnx
+*.pt
+*.pth
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets
+.env
+.env.*

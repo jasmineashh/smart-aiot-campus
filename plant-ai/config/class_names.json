@@ -1,0 +1,22 @@
+{
+  "version": "model1=m1_v2_convnext_tiny, model2=exp_G_convnext_herbinsect (2026-12-27)",
+  "model1_plant": [
+    "Grass",
+    "Mint",
+    "Other",
+    "Rose"
+  ],
+  "model2_symptom": [
+    "Downy_Mildew",
+    "Healthy",
+    "Insect_Damage",
+    "Leaf_Spot",
+    "Mosaic",
+    "Powdery_Mildew",
+    "Rust"
+  ],
+  "thresholds": {
+    "plant": 0.5,
+    "symptom": 0.5
+  }
+}

@@ -1,5 +1,18 @@
 export type PlantIssueStatus = 'Pending' | 'In Progress' | 'Resolved'
 
+// Optional AI suggestion from the plant-ai service (reviewers only; null when not analysed yet).
+export interface PlantAiSuggestion {
+  status: 'ok' | 'unsure_symptom' | 'unsure_plant' | 'not_supported_plant'
+  plant: 'Grass' | 'Mint' | 'Other' | 'Rose'
+  plantConfidence: number
+  symptom: string | null
+  symptomConfidence: number | null
+  top2: { symptom: string; confidence: number }[]
+  note: string | null
+  modelVersion: string
+  diagnosedAt: string
+}
+
 export interface PlantIssueReport {
   id: string
   location: string
@@ -11,6 +24,7 @@ export interface PlantIssueReport {
   updatedAt: string
   isMine: boolean
   photoUrl: string
+  ai?: PlantAiSuggestion | null
 }
 
 async function getCsrfToken(): Promise<string> {
@@ -66,6 +80,28 @@ export const plantIssueService = {
       credentials: 'same-origin',
       headers: { 'X-CSRF-TOKEN': token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
+    })
+    await expectOk(response)
+  },
+
+  // Admin: is the plant-ai service enabled on the server?
+  async aiEnabled(signal?: AbortSignal): Promise<boolean> {
+    const response = await fetch('/api/irrigation/reports/ai-status', {
+      credentials: 'same-origin', cache: 'no-store', signal,
+      headers: { Accept: 'application/json' },
+    })
+    if (!response.ok) return false
+    const body = await response.json().catch(() => null) as { enabled?: boolean } | null
+    return body?.enabled === true
+  },
+
+  // Admin: run (or re-run) the AI suggestion for one report.
+  async diagnose(id: string): Promise<void> {
+    const token = await getCsrfToken()
+    const response = await fetch(`/api/irrigation/reports/${encodeURIComponent(id)}/diagnose`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-CSRF-TOKEN': token },
     })
     await expectOk(response)
   },
