@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { CampusUser } from '../../services/authService'
 import PlantIssueReports from './PlantIssueReports'
+import PlantAiSuggestion from './PlantAiSuggestion'
+import { plantIssueService, type PlantAiSuggestion as AiSuggestion } from '../../services/plantIssueService'
 import IrrigationDirectTaskForm from './IrrigationDirectTaskForm'
 import {
   workflowService,
@@ -92,11 +94,19 @@ function TaskBoard({ admin }: { admin: boolean }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  // Optional plant-ai suggestions per plant issue report (reviewers only; empty when AI is off).
+  const [aiByReport, setAiByReport] = useState<Record<string, AiSuggestion>>({})
+  const [aiEnabled, setAiEnabled] = useState(false)
 
   const load = useCallback(async () => {
     try {
       const tasksResult = await workflowService.tasks()
       setTasks(tasksResult)
+      void plantIssueService.list().then((rows) => {
+        const byReport: Record<string, AiSuggestion> = {}
+        for (const row of rows) if (row.ai) byReport[row.id] = row.ai
+        setAiByReport(byReport)
+      }).catch(() => { /* AI suggestions are optional; the task board works without them. */ })
       if (admin) {
         const [reportsResult, careResult, staffResult] = await Promise.all([
           workflowService.reports(), workflowService.careRequests(), workflowService.staff(),
@@ -108,12 +118,31 @@ function TaskBoard({ admin }: { admin: boolean }) {
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not load work orders.') }
   }, [admin])
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    if (!admin) return
+    void plantIssueService.aiEnabled().then(setAiEnabled).catch(() => setAiEnabled(false))
+  }, [admin])
+
+  function aiHint(reportId: string): string | null {
+    const ai = aiByReport[reportId]
+    if (!ai) return null
+    if (ai.status === 'not_supported_plant') return 'AI: not a supported plant'
+    if (ai.status === 'unsure_plant') return 'AI: unsure plant'
+    return `AI: ${ai.plant} – ${(ai.symptom ?? 'unsure').replaceAll('_', ' ')}`
+  }
+
+  async function runAi(reportId: string) {
+    setBusy(true); setError(''); setMessage('')
+    try { await plantIssueService.diagnose(reportId); setMessage('AI suggestion updated.'); await load() }
+    catch (e) { setError(e instanceof Error ? e.message : 'Unable to run the AI check.') }
+    finally { setBusy(false) }
+  }
 
   const alreadyAssigned = new Set(tasks.map(t => `${t.sourceType}|${t.sourceId}`))
   const candidates = admin ? [
     ...reports.filter(r => r.status !== 'Resolved' && !alreadyAssigned.has(`Plant Issue|${r.id}`)).map(r => ({
       id: `Plant Issue|${r.id}`,
-      label: ['Plant issue', r.zoneName, r.location, r.requesterName].filter(Boolean).join(' · '),
+      label: ['Plant issue', r.zoneName, r.location, r.requesterName, aiHint(r.id)].filter(Boolean).join(' · '),
     })),
     ...care.filter(c => c.status !== 'Completed' && c.status !== 'Rejected' && !alreadyAssigned.has(`Office Care|${c.id}`)).map(c => ({ id: `Office Care|${c.id}`, label: `${c.service} · ${c.location} · ${c.requesterName}` })),
   ] : []
@@ -147,6 +176,15 @@ function TaskBoard({ admin }: { admin: boolean }) {
         <button type="submit" disabled={busy || !candidates.length || !selectedStaff}>Assign task</button>
       </form>
       {!candidates.length && <p className="irx-muted">No unassigned requests at the moment.</p>}
+      {selectedSource.startsWith('Plant Issue|') && (() => {
+        const reportId = selectedSource.split('|')[1]
+        return <>
+          {aiByReport[reportId] && <PlantAiSuggestion ai={aiByReport[reportId]} />}
+          {aiEnabled && <button className="irx-secondary" type="button" disabled={busy} onClick={() => void runAi(reportId)}>
+            {aiByReport[reportId] ? 'Re-run AI check' : 'Run AI check'}
+          </button>}
+        </>
+      })()}
     </div>}
     {admin && <IrrigationDirectTaskForm staff={staff} onCreated={load} />}
     <div className="irx-card"><div className="irx-headerline"><h3>{admin ? 'All team tasks' : 'My tasks'}</h3><button className="irx-secondary" type="button" onClick={() => void load()}>Refresh</button></div>
@@ -160,6 +198,10 @@ function TaskBoard({ admin }: { admin: boolean }) {
         {task.dueAt && <p className="irx-task-meta"><strong>Due:</strong> {dateText(task.dueAt)}</p>}
         {admin && <p><strong>Assigned to:</strong> {task.assignedStaffName}</p>}
         {task.photoUrl && <a className="irx-photo-link" href={task.photoUrl} target="_blank" rel="noreferrer">View reported plant photo</a>}
+        {task.sourceType === 'Plant Issue' && aiByReport[task.sourceId] && <PlantAiSuggestion ai={aiByReport[task.sourceId]} />}
+        {admin && aiEnabled && task.sourceType === 'Plant Issue' && <button type="button" disabled={busy} onClick={() => void runAi(task.sourceId)}>
+          {aiByReport[task.sourceId] ? 'Re-run AI check' : 'Run AI check'}
+        </button>}
         <small>{dateText(task.createdAt)}</small>
         {task.status !== 'Completed' && <button type="button" disabled={busy} onClick={() => void progress(task, task.status === 'Assigned' ? 'In Progress' : 'Completed')}>
           {task.status === 'Assigned' ? 'Start task' : 'Mark resolved'}
