@@ -21,17 +21,30 @@ test('reporting zones use the role-limited reporting lookup', async t => {
   assert.equal(request.credentials, 'same-origin')
 })
 
-for (const zoneCode of [undefined, 'CAMPUS-PLAYING-FIELD']) {
-  test(`plant report preserves the photo and location with zone ${zoneCode ?? 'omitted'}`, async t => {
-    const request = captureRequest(t)
-    const photo = new File(['test image'], 'plant.jpg', { type: 'image/jpeg' })
-    await plantIssueService.submit('East gate', 'Dry soil', photo, zoneCode)
-    assert.equal(request.body.get('zoneCode'), zoneCode ?? null)
-    assert.equal(request.body.get('location'), 'East gate')
-    assert.equal(request.body.get('photo').name, photo.name)
-    assert.equal(request.headers['X-CSRF-TOKEN'], 'test-token')
-  })
+test('historical reports remain readable and community submission clients are retired', async t => {
+  const request = captureRequest(t)
+  await plantIssueService.list()
+  assert.equal(request.url, '/api/irrigation/reports')
+  assert.equal(request.credentials, 'same-origin')
+  assert.equal(plantIssueService.submit, undefined)
+  assert.equal(workflowService.addCareRequest, undefined)
+})
 
+test('operator mode changes leave both admin thresholds untouched', async t => {
+  const request = captureRequest(t)
+  await workflowService.mode('CAMPUS-PLAYING-FIELD', 'SCHEDULED')
+  assert.equal(request.url, '/api/irrigation/workflow/mode/CAMPUS-PLAYING-FIELD')
+  assert.equal(request.headers['X-CSRF-TOKEN'], 'test-token')
+  assert.deepEqual(JSON.parse(request.body), { mode: 'SCHEDULED' })
+})
+
+test('threshold changes leave operating mode untouched', async t => {
+  const request = captureRequest(t)
+  await workflowService.thresholds('CAMPUS-PLAYING-FIELD', 30, 20)
+  assert.deepEqual(JSON.parse(request.body), { soilThresholdPct: 30, minimumTankPct: 20 })
+})
+
+for (const zoneCode of [undefined, 'CAMPUS-PLAYING-FIELD']) {
   test(`direct task sends zone ${zoneCode ?? 'omitted'}`, async t => {
     const request = captureRequest(t)
     const input = { title: 'Inspect plants', location: 'East gate', instructions: '',

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { irrigationService, type IrrigationZone } from '../../services/irrigationService'
+import { irrigationService } from '../../services/irrigationService'
+import { useResource } from './dashboardData'
 
 interface Props {
   value: string
@@ -8,27 +8,41 @@ interface Props {
 }
 
 export default function ReportingZoneSelect({ value, onChange, disabled }: Props) {
-  const [zones, setZones] = useState<IrrigationZone[] | null>(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    irrigationService.getReportingZones(controller.signal)
-      .then(setZones)
-      .catch(() => {
-        if (!controller.signal.aborted) setZones([])
-      })
-    return () => controller.abort()
-  }, [])
+  const { data: zones, error, refresh } = useResource(irrigationService.getReportingZones)
 
   return (
-    <label>
-      Irrigation zone (optional)
-      <select value={value} disabled={disabled || !zones?.length} onChange={event => onChange(event.target.value)}>
-        <option value="">
-          {zones === null ? 'Loading zones…' : zones.length ? 'Not sure / Other location' : 'No zones available — use campus location'}
-        </option>
-        {zones?.map(zone => <option key={zone.code} value={zone.code}>{zone.name}</option>)}
-      </select>
-    </label>
+    <div>
+      <label>
+        Irrigation zone (optional)
+        <select
+          value={value}
+          disabled={disabled || !zones?.length}
+          onChange={(event) => onChange(event.target.value)}
+        >
+          <option value="">
+            {error
+              ? 'Zone lookup unavailable'
+              : !zones
+                ? 'Loading zones…'
+                : zones.length
+                  ? 'No linked zone'
+                  : 'No zones available'}
+          </option>
+          {zones?.map((zone) => (
+            <option key={zone.code} value={zone.code}>
+              {zone.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {error && (
+        <p role="alert">
+          Unable to load zones.{' '}
+          <button type="button" className="ir-link" onClick={refresh}>
+            Retry
+          </button>
+        </p>
+      )}
+    </div>
   )
 }

@@ -24,6 +24,7 @@ export interface WorkTask {
   location: string
   status: TaskStatus
   createdAt: string
+  completedAt: string | null
   assignedStaffId: string
   assignedStaffName: string
   requesterName: string
@@ -57,18 +58,43 @@ export interface ZoneOverview {
   minimumTankPct: number
   sensorSource: string | null
   sensorAt: string | null
+  sensorRecordedAt: string | null
+  rainStatus: string | null
   soilMoisturePct: number | null
   temperatureC: number | null
   humidityPct: number | null
   tankName: string | null
   tankLevelPct: number | null
   tankAt: string | null
+  tankRecordedAt: string | null
+  tankSource: string | null
+  tankCapacityLiters: number | null
+  tankEstimatedLiters: number | null
+  deviceCount: number
+  canSchedule: boolean
   pumpReportedState: string | null
+  pumpReportedAt: string | null
   scheduleCount: number
   cameraCount: number
   lightStatus: string | null
   lightAt: string | null
   lightSource: string | null
+}
+export interface RegisteredDevice {
+  code: string
+  name: string
+  type: string
+  zoneName: string | null
+  active: boolean
+  lastSeenAt: string | null
+}
+export interface IrrigationAlert {
+  id: string
+  zoneCode: string | null
+  message: string
+  status: string
+  severity: string
+  createdAt: string
 }
 export interface IrrigationSchedule {
   id: string
@@ -107,8 +133,8 @@ async function request<T>(path: string, method = 'GET', data?: unknown): Promise
 
 export const workflowService = {
   careRequests: () => request<CareRequest[]>('/care-requests'),
-  addCareRequest: (data: { location: string; service: string; frequency: string; weekday: number | null; notes: string }) =>
-    request<{ id: string; status: string }>('/care-requests', 'POST', data),
+  devices: () => request<RegisteredDevice[]>('/devices'),
+  alerts: () => request<IrrigationAlert[]>('/alerts'),
   staff: () => request<IrrigationStaff[]>('/staff'),
   reports: () => request<PlantReportForAdmin[]>('/reports'),
   tasks: () => request<WorkTask[]>('/tasks'),
@@ -127,8 +153,10 @@ export const workflowService = {
     request<{ id: string; status: TaskStatus }>(`/tasks/${encodeURIComponent(id)}/status`, 'PATCH', { status }),
   overview: () => request<ZoneOverview[]>('/overview'),
   evaluateAuto: (code: string) => request<{ reason: string; eligibleForIrrigation: boolean; simulationOnly: boolean }>(`/auto-evaluation/${encodeURIComponent(code)}`),
-  mode: (code: string, mode: IrrigationMode, soilThresholdPct: number, minimumTankPct: number) =>
-    request(`/mode/${encodeURIComponent(code)}`, 'PUT', { mode, soilThresholdPct, minimumTankPct }),
+  mode: (code: string, mode: IrrigationMode) =>
+    request(`/mode/${encodeURIComponent(code)}`, 'PUT', { mode }),
+  thresholds: (code: string, soilThresholdPct: number, minimumTankPct: number) =>
+    request(`/mode/${encodeURIComponent(code)}`, 'PUT', { soilThresholdPct, minimumTankPct }),
   schedules: () => request<IrrigationSchedule[]>('/schedules'),
   createSchedule: (zoneCode: string, label: string, localTime: string, days: number[], durationMinutes: number) =>
     request('/schedules', 'POST', { zoneCode, label, localTime, days, durationMinutes }),

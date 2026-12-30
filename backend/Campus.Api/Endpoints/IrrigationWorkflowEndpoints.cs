@@ -7,10 +7,8 @@ using NpgsqlTypes;
 namespace Campus.Api.Endpoints;
 
 // Isolated campus irrigation workflow. Nothing here controls an ESP32, pump or valve.
-// Staff is the single demonstration gardener account; Admin controls assignments.
 public static class IrrigationWorkflowEndpoints
 {
-    public sealed record CareRequestInput(string? Location, string? Service, string? Frequency, int? Weekday, string? Notes);
     public sealed record AssignTaskInput(string? SourceType, Guid? SourceId, string? StaffUserId);
     public sealed record TaskStatusInput(string? Status);
     public sealed record ModeInput(string? Mode, decimal? SoilThresholdPct, decimal? MinimumTankPct);
@@ -19,14 +17,13 @@ public static class IrrigationWorkflowEndpoints
 
     public static IEndpointRouteBuilder MapIrrigationWorkflowEndpoints(this WebApplication app)
     {
-        var api = app.MapGroup("/api/irrigation/workflow").RequireAuthorization();
+        var api = app.MapGroup("/api/irrigation/workflow")
+            .RequireAuthorization(policy => policy.RequireRole("Staff", "Admin"));
+        var management = api.MapGroup("").RequireAuthorization(policy => policy.RequireRole("Admin"));
 
-        api.MapGet("/care-requests", async Task<IResult> (HttpContext http, IConfiguration cfg,
+        management.MapGet("/care-requests", async Task<IResult> (IConfiguration cfg,
             ILoggerFactory logs, CancellationToken ct) =>
         {
-            if (!HasRole(http, "Professor", "Admin")) return Results.Forbid();
-            var userId = UserId(http);
-            if (userId is null) return Results.Unauthorized();
             try
             {
                 await using var conn = await OpenAsync(cfg, ct);
@@ -35,12 +32,9 @@ public static class IrrigationWorkflowEndpoints
                            q.status, q.created_at, q.requester_user_id, COALESCE(u."FullName",q.requester_user_id)
                     FROM irrigation.office_care_requests q
                     LEFT JOIN public."AspNetUsers" u ON u."Id"=q.requester_user_id
-                    WHERE (@isAdmin OR q.requester_user_id=@userId)
                     ORDER BY q.created_at DESC LIMIT 150
                     """;
                 await using var cmd = new NpgsqlCommand(sql, conn);
-                cmd.Parameters.AddWithValue("isAdmin", http.User.IsInRole("Admin"));
-                cmd.Parameters.AddWithValue("userId", userId);
                 await using var r = await cmd.ExecuteReaderAsync(ct);
                 var result = new List<object>();
                 while (await r.ReadAsync(ct)) result.Add(new
@@ -55,46 +49,11 @@ public static class IrrigationWorkflowEndpoints
             catch (Exception ex) { return Failure(logs, ex, "List care requests"); }
         });
 
-        api.MapPost("/care-requests", async Task<IResult> (CareRequestInput input,
-            HttpContext http, IAntiforgery csrf, IConfiguration cfg, ILoggerFactory logs, CancellationToken ct) =>
-        {
-            if (!http.User.IsInRole("Professor")) return Results.Forbid();
-            if (!await ValidCsrf(http, csrf)) return BadCsrf();
-            string location = input.Location?.Trim() ?? "";
-            string notes = input.Notes?.Trim() ?? "";
-            if (location.Length is < 3 or > 120 || notes.Length > 500 ||
-                input.Service is not ("Watering" or "Fertilizing" or "Plant Check") ||
-                input.Frequency is not ("One time" or "Weekly") ||
-                (input.Frequency == "Weekly" && (input.Weekday is null || input.Weekday < 1 || input.Weekday > 7)) ||
-                (input.Frequency == "One time" && input.Weekday is not null))
-                return Results.BadRequest(new { message = "Check service, location and frequency." });
-            string? userId = UserId(http);
-            if (userId is null) return Results.Unauthorized();
-            try
-            {
-                await using var conn = await OpenAsync(cfg, ct);
-                const string sql = """
-                    INSERT INTO irrigation.office_care_requests(requester_user_id, location, service, frequency, weekday, notes)
-                    VALUES(@userId,@location,@service,@frequency,@weekday,@notes) RETURNING id
-                    """;
-                await using var cmd = new NpgsqlCommand(sql, conn);
-                cmd.Parameters.AddWithValue("userId", userId);
-                cmd.Parameters.AddWithValue("location", location);
-                cmd.Parameters.AddWithValue("service", input.Service!);
-                cmd.Parameters.AddWithValue("frequency", input.Frequency!);
-                cmd.Parameters.Add("weekday", NpgsqlDbType.Smallint).Value = input.Weekday.HasValue ? (object)(short)input.Weekday.Value : DBNull.Value;
-                cmd.Parameters.Add("notes", NpgsqlDbType.Varchar).Value = notes.Length == 0 ? DBNull.Value : notes;
-                Guid id = (Guid)(await cmd.ExecuteScalarAsync(ct))!;
-                return Results.Created($"/api/irrigation/workflow/care-requests/{id}", new { id, status = "Pending" });
-            }
-            catch (Exception ex) { return Failure(logs, ex, "Create care request"); }
-        });
+        api.MapPost("/care-requests", () => Results.StatusCode(StatusCodes.Status410Gone));
 
-        // The only staff demo account already exists in Campus Identity.
-        api.MapGet("/staff", async Task<IResult> (HttpContext http, IConfiguration cfg,
+        management.MapGet("/staff", async Task<IResult> (IConfiguration cfg,
             ILoggerFactory logs, CancellationToken ct) =>
         {
-            if (!http.User.IsInRole("Admin")) return Results.Forbid();
             try
             {
                 await using var conn = await OpenAsync(cfg, ct);
@@ -113,10 +72,9 @@ public static class IrrigationWorkflowEndpoints
             catch (Exception ex) { return Failure(logs, ex, "Get staff"); }
         });
 
-        api.MapGet("/reports", async Task<IResult> (HttpContext http, IConfiguration cfg,
+        management.MapGet("/reports", async Task<IResult> (IConfiguration cfg,
             ILoggerFactory logs, CancellationToken ct) =>
         {
-            if (!http.User.IsInRole("Admin")) return Results.Forbid();
             try
             {
                 await using var conn = await OpenAsync(cfg, ct);
@@ -144,7 +102,6 @@ public static class IrrigationWorkflowEndpoints
         api.MapGet("/tasks", async Task<IResult> (HttpContext http, IConfiguration cfg,
             ILoggerFactory logs, CancellationToken ct) =>
         {
-            if (!HasRole(http, "Staff", "Admin")) return Results.Forbid();
             var userId = UserId(http);
             if (userId is null) return Results.Unauthorized();
             try
@@ -156,7 +113,7 @@ public static class IrrigationWorkflowEndpoints
                            COALESCE(CASE WHEN t.source_type='Plant Issue' THEN rp."FullName"
                                WHEN t.source_type='Office Care' THEN cp."FullName"
                                WHEN t.source_type='Admin Task' THEN adu."FullName" END,'Unknown'),
-                           ad.instructions, ad.priority, ad.due_at, z.code, z.name
+                           ad.instructions, ad.priority, ad.due_at, z.code, z.name, t.completed_at
                     FROM irrigation.staff_tasks t
                     LEFT JOIN irrigation.zones z ON z.id=t.zone_id
                     LEFT JOIN public."AspNetUsers" st ON st."Id"=t.assigned_staff_id
@@ -183,17 +140,17 @@ public static class IrrigationWorkflowEndpoints
                     details=r.IsDBNull(10)?null:r.GetString(10),
                     priority=r.IsDBNull(11)?null:r.GetString(11),
                     dueAt=r.IsDBNull(12)?(DateTime?)null:r.GetDateTime(12),
-                    zoneCode=r.IsDBNull(13)?null:r.GetString(13), zoneName=r.IsDBNull(14)?null:r.GetString(14)
+                    zoneCode=r.IsDBNull(13)?null:r.GetString(13), zoneName=r.IsDBNull(14)?null:r.GetString(14),
+                    completedAt=r.IsDBNull(15)?null:(DateTime?)r.GetDateTime(15)
                 });
                 return Results.Ok(rows);
             }
             catch (Exception ex) { return Failure(logs, ex, "Get assigned tasks"); }
         });
 
-        api.MapPost("/tasks", async Task<IResult> (AssignTaskInput input,
+        management.MapPost("/tasks", async Task<IResult> (AssignTaskInput input,
             HttpContext http, IAntiforgery csrf, IConfiguration cfg, ILoggerFactory logs, CancellationToken ct) =>
         {
-            if (!http.User.IsInRole("Admin")) return Results.Forbid();
             if (!await ValidCsrf(http, csrf)) return BadCsrf();
             if (input.SourceType is not ("Plant Issue" or "Office Care") || input.SourceId is null ||
                 string.IsNullOrWhiteSpace(input.StaffUserId))
@@ -260,7 +217,6 @@ public static class IrrigationWorkflowEndpoints
         api.MapPatch("/tasks/{id:guid}/status", async Task<IResult> (Guid id, TaskStatusInput input,
             HttpContext http, IAntiforgery csrf, IConfiguration cfg, ILoggerFactory logs, CancellationToken ct) =>
         {
-            if (!HasRole(http,"Staff","Admin")) return Results.Forbid();
             if (!await ValidCsrf(http,csrf)) return BadCsrf();
             if (input.Status is not ("In Progress" or "Completed"))
                 return Results.BadRequest(new { message="Invalid next status." });
@@ -308,11 +264,57 @@ public static class IrrigationWorkflowEndpoints
             catch(Exception ex){return Failure(logs,ex,"Update task status");}
         });
 
+        // Read-only inventory. Registration is independent of live device health.
+        management.MapGet("/devices", async Task<IResult> (IConfiguration cfg, ILoggerFactory logs, CancellationToken ct) =>
+        {
+            try
+            {
+                await using var conn = await OpenAsync(cfg, ct);
+                const string sql = """
+                    SELECT d.device_code, d.display_name, d.device_type, z.name, d.active, d.last_seen_at
+                    FROM irrigation.devices d LEFT JOIN irrigation.zones z ON z.id=d.zone_id
+                    ORDER BY d.display_name, d.device_code
+                    """;
+                await using var cmd = new NpgsqlCommand(sql, conn);
+                await using var r = await cmd.ExecuteReaderAsync(ct);
+                var rows = new List<object>();
+                while (await r.ReadAsync(ct)) rows.Add(new {
+                    code = r.GetString(0), name = r.GetString(1), type = r.GetString(2),
+                    zoneName = r.IsDBNull(3) ? null : r.GetString(3), active = r.GetBoolean(4),
+                    lastSeenAt = r.IsDBNull(5) ? (DateTime?)null : r.GetDateTime(5)
+                });
+                return Results.Ok(rows);
+            }
+            catch (Exception ex) { return Failure(logs, ex, "List irrigation devices"); }
+        });
+
+        api.MapGet("/alerts", async Task<IResult> (IConfiguration cfg, ILoggerFactory logs, CancellationToken ct) =>
+        {
+            try
+            {
+                await using var conn = await OpenAsync(cfg, ct);
+                const string sql = """
+                    SELECT a.id, z.code, a.message, a.status, a.severity, a.created_at
+                    FROM irrigation.alerts a LEFT JOIN irrigation.zones z ON z.id=a.zone_id
+                    ORDER BY (a.status='RESOLVED'), a.created_at DESC LIMIT 200
+                    """;
+                await using var cmd = new NpgsqlCommand(sql, conn);
+                await using var r = await cmd.ExecuteReaderAsync(ct);
+                var rows = new List<object>();
+                while (await r.ReadAsync(ct)) rows.Add(new {
+                    id = r.GetGuid(0), zoneCode = r.IsDBNull(1) ? null : r.GetString(1),
+                    message = r.GetString(2), status = r.GetString(3), severity = r.GetString(4),
+                    createdAt = r.GetDateTime(5)
+                });
+                return Results.Ok(rows);
+            }
+            catch (Exception ex) { return Failure(logs, ex, "List irrigation alerts"); }
+        });
+
         // Dynamic operations readout. No fabricated tank values or sensor signals.
-        api.MapGet("/overview",async Task<IResult> (HttpContext http,IConfiguration cfg,
+        api.MapGet("/overview",async Task<IResult> (IConfiguration cfg,
             ILoggerFactory logs,CancellationToken ct)=>
         {
-            if(!HasRole(http,"Staff","Admin"))return Results.Forbid();
             try
             {
                 await using var conn=await OpenAsync(cfg,ct);
@@ -320,16 +322,24 @@ public static class IrrigationWorkflowEndpoints
                     SELECT z.code,z.name,COALESCE(c.mode,'AUTO'),COALESCE(c.soil_threshold_pct,30),
                            COALESCE(c.minimum_tank_pct,20),sr.source,sr.received_at,sr.soil_moisture_pct,
                            sr.temperature_c,sr.humidity_pct,t.name,tr.level_pct,tr.received_at,
-                           (SELECT a.reported_state FROM irrigation.actuators a WHERE a.zone_id=z.id AND a.active=true ORDER BY a.created_at LIMIT 1),
+                           pump.reported_state,
                            (SELECT count(*) FROM irrigation.irrigation_schedules sc WHERE sc.zone_id=z.id AND sc.enabled=true),
                            (SELECT count(*) FROM irrigation.devices d WHERE d.zone_id=z.id AND d.device_type='CAMERA' AND d.active=true),
-                           ls.light_status,ls.received_at,ls.source
+                           ls.light_status,ls.received_at,ls.source,sr.rain_status,sr.recorded_at,
+                           tr.source,tr.recorded_at,pump.last_reported_at,
+                           (SELECT count(*) FROM irrigation.devices d WHERE d.zone_id=z.id AND d.active),
+                           EXISTS (SELECT 1 FROM irrigation.actuators a WHERE a.zone_id=z.id AND a.active
+                               AND a.actuator_type IN ('IRRIGATION_PUMP','IRRIGATION_VALVE')),
+                           t.capacity_liters, tr.estimated_liters
                     FROM irrigation.zones z
                     LEFT JOIN irrigation.zone_control_settings c ON c.zone_id=z.id
-                    LEFT JOIN LATERAL (SELECT source,received_at,soil_moisture_pct,temperature_c,humidity_pct
+                    LEFT JOIN LATERAL (SELECT source,received_at,soil_moisture_pct,temperature_c,humidity_pct,rain_status,recorded_at
                        FROM irrigation.sensor_readings s WHERE s.zone_id=z.id ORDER BY received_at DESC,id DESC LIMIT 1) sr ON true
-                    LEFT JOIN LATERAL (SELECT id,name FROM irrigation.water_tanks wt WHERE wt.zone_id=z.id AND wt.active=true ORDER BY wt.created_at LIMIT 1) t ON true
-                    LEFT JOIN LATERAL (SELECT level_pct,received_at FROM irrigation.tank_readings r WHERE r.tank_id=t.id ORDER BY received_at DESC,id DESC LIMIT 1) tr ON true
+                    LEFT JOIN LATERAL (SELECT id,reported_state,last_reported_at FROM irrigation.actuators a
+                       WHERE a.zone_id=z.id AND a.active AND a.actuator_type='IRRIGATION_PUMP'
+                       ORDER BY a.created_at,a.id LIMIT 1) pump ON true
+                    LEFT JOIN LATERAL (SELECT id,name,capacity_liters FROM irrigation.water_tanks wt WHERE wt.zone_id=z.id AND wt.active=true ORDER BY wt.created_at LIMIT 1) t ON true
+                    LEFT JOIN LATERAL (SELECT level_pct,received_at,source,recorded_at,estimated_liters FROM irrigation.tank_readings r WHERE r.tank_id=t.id ORDER BY received_at DESC,id DESC LIMIT 1) tr ON true
                     LEFT JOIN LATERAL (
                         SELECT light_status,received_at,source FROM irrigation.sensor_readings l
                         WHERE l.zone_id=z.id AND NULLIF(trim(l.light_status),'') IS NOT NULL
@@ -353,7 +363,15 @@ public static class IrrigationWorkflowEndpoints
                     scheduleCount=r.GetInt64(14),cameraCount=r.GetInt64(15),
                     lightStatus=r.IsDBNull(16)?null:r.GetString(16),
                     lightAt=r.IsDBNull(17)?(DateTime?)null:r.GetDateTime(17),
-                    lightSource=r.IsDBNull(18)?null:r.GetString(18)
+                    lightSource=r.IsDBNull(18)?null:r.GetString(18),
+                    rainStatus=r.IsDBNull(19)?null:r.GetString(19),
+                    sensorRecordedAt=r.IsDBNull(20)?(DateTime?)null:r.GetDateTime(20),
+                    tankSource=r.IsDBNull(21)?null:r.GetString(21),
+                    tankRecordedAt=r.IsDBNull(22)?(DateTime?)null:r.GetDateTime(22),
+                    pumpReportedAt=r.IsDBNull(23)?(DateTime?)null:r.GetDateTime(23),
+                    deviceCount=r.GetInt64(24),canSchedule=r.GetBoolean(25),
+                    tankCapacityLiters=r.IsDBNull(26)?(decimal?)null:r.GetDecimal(26),
+                    tankEstimatedLiters=r.IsDBNull(27)?(decimal?)null:r.GetDecimal(27)
                 });
                 return Results.Ok(rows);
             }
@@ -361,10 +379,9 @@ public static class IrrigationWorkflowEndpoints
         });
 
         // Preview automatic rule against fresh, real sensor telemetry; NEVER actuate a pump.
-        api.MapGet("/auto-evaluation/{zoneCode}",async Task<IResult>(string zoneCode,HttpContext http,
+        api.MapGet("/auto-evaluation/{zoneCode}",async Task<IResult>(string zoneCode,
             IConfiguration cfg,ILoggerFactory logs,CancellationToken ct)=>
         {
-            if(!HasRole(http,"Staff","Admin"))return Results.Forbid();
             try
             {
                 await using var conn=await OpenAsync(cfg,ct);
@@ -408,10 +425,12 @@ public static class IrrigationWorkflowEndpoints
         api.MapPut("/mode/{zoneCode}",async Task<IResult>(string zoneCode,ModeInput input,HttpContext http,
             IAntiforgery csrf,IConfiguration cfg,ILoggerFactory logs,CancellationToken ct)=>
         {
-            if(!HasRole(http,"Staff","Admin"))return Results.Forbid();
+            // Operators can change mode independently. Only Admin can submit thresholds.
+            var settings = input.SoilThresholdPct.HasValue || input.MinimumTankPct.HasValue;
+            if(settings && !http.User.IsInRole("Admin"))return Results.Forbid();
             if(!await ValidCsrf(http,csrf))return BadCsrf();
-            if(input.Mode is not ("AUTO" or "MANUAL" or "SCHEDULED") ||
-                input.SoilThresholdPct is null or <0 or >100 || input.MinimumTankPct is null or <0 or >100)
+            if((input.Mode is null && !settings) || input.Mode is not (null or "AUTO" or "MANUAL" or "SCHEDULED") ||
+                input.SoilThresholdPct is <0 or >100 || input.MinimumTankPct is <0 or >100)
                 return Results.BadRequest(new{message="Invalid irrigation mode or thresholds."});
             var actor=UserId(http);if(actor is null)return Results.Unauthorized();
             try
@@ -419,27 +438,29 @@ public static class IrrigationWorkflowEndpoints
                 await using var conn=await OpenAsync(cfg,ct);
                 const string sql="""
                     INSERT INTO irrigation.zone_control_settings(zone_id,mode,soil_threshold_pct,minimum_tank_pct,updated_by)
-                    SELECT z.id,@mode,@soil,@tank,@user FROM irrigation.zones z WHERE z.code=@code AND z.active=true
-                    ON CONFLICT(zone_id) DO UPDATE SET mode=EXCLUDED.mode,soil_threshold_pct=EXCLUDED.soil_threshold_pct,
-                    minimum_tank_pct=EXCLUDED.minimum_tank_pct,updated_by=EXCLUDED.updated_by,updated_at=now()
-                    RETURNING zone_id
+                    SELECT z.id,COALESCE(@mode,'AUTO'),COALESCE(@soil,30),COALESCE(@tank,20),@user
+                    FROM irrigation.zones z WHERE z.code=@code AND z.active=true
+                    ON CONFLICT(zone_id) DO UPDATE SET mode=COALESCE(@mode,zone_control_settings.mode),
+                    soil_threshold_pct=COALESCE(@soil,zone_control_settings.soil_threshold_pct),
+                    minimum_tank_pct=COALESCE(@tank,zone_control_settings.minimum_tank_pct),
+                    updated_by=EXCLUDED.updated_by,updated_at=now()
+                    RETURNING mode
                     """;
                 await using var cmd=new NpgsqlCommand(sql,conn);
                 cmd.Parameters.AddWithValue("code",zoneCode);
-                cmd.Parameters.AddWithValue("mode",input.Mode);
-                cmd.Parameters.AddWithValue("soil",input.SoilThresholdPct.Value);
-                cmd.Parameters.AddWithValue("tank",input.MinimumTankPct.Value);
+                cmd.Parameters.Add("mode",NpgsqlDbType.Varchar).Value=(object?)input.Mode ?? DBNull.Value;
+                cmd.Parameters.Add("soil",NpgsqlDbType.Numeric).Value=(object?)input.SoilThresholdPct ?? DBNull.Value;
+                cmd.Parameters.Add("tank",NpgsqlDbType.Numeric).Value=(object?)input.MinimumTankPct ?? DBNull.Value;
                 cmd.Parameters.AddWithValue("user",actor);
-                var id=await cmd.ExecuteScalarAsync(ct);
-                return id is null?Results.NotFound():Results.Ok(new{zoneCode,mode=input.Mode,configurationOnly=true});
+                var mode=await cmd.ExecuteScalarAsync(ct);
+                return mode is null?Results.NotFound():Results.Ok(new{zoneCode,mode,configurationOnly=true});
             }
             catch(Exception ex){return Failure(logs,ex,"Set irrigation mode");}
         });
 
-        api.MapGet("/schedules",async Task<IResult>(HttpContext http,IConfiguration cfg,
+        api.MapGet("/schedules",async Task<IResult>(IConfiguration cfg,
             ILoggerFactory logs,CancellationToken ct)=>
         {
-            if(!HasRole(http,"Staff","Admin"))return Results.Forbid();
             try
             {
                 await using var conn=await OpenAsync(cfg,ct);
@@ -460,10 +481,9 @@ public static class IrrigationWorkflowEndpoints
             catch(Exception ex){return Failure(logs,ex,"List irrigation schedules");}
         });
 
-        api.MapPost("/schedules",async Task<IResult>(ScheduleInput input,HttpContext http,
+        management.MapPost("/schedules",async Task<IResult>(ScheduleInput input,HttpContext http,
             IAntiforgery csrf,IConfiguration cfg,ILoggerFactory logs,CancellationToken ct)=>
         {
-            if(!HasRole(http,"Staff","Admin"))return Results.Forbid();
             if(!await ValidCsrf(http,csrf))return BadCsrf();
             if(string.IsNullOrWhiteSpace(input.ZoneCode)||input.ZoneCode.Length>60||
                 string.IsNullOrWhiteSpace(input.Label)||input.Label.Length>150||input.DurationMinutes is <1 or >120||
@@ -494,10 +514,9 @@ public static class IrrigationWorkflowEndpoints
             catch(Exception ex){return Failure(logs,ex,"Create schedule");}
         });
 
-        api.MapDelete("/schedules/{id:guid}",async Task<IResult>(Guid id,HttpContext http,
+        management.MapDelete("/schedules/{id:guid}",async Task<IResult>(Guid id,HttpContext http,
             IAntiforgery csrf,IConfiguration cfg,ILoggerFactory logs,CancellationToken ct)=>
         {
-            if(!HasRole(http,"Staff","Admin"))return Results.Forbid();
             if(!await ValidCsrf(http,csrf))return BadCsrf();
             try
             {
@@ -513,7 +532,6 @@ public static class IrrigationWorkflowEndpoints
         api.MapPost("/manual-preview",async Task<IResult>(ManualPreviewInput input,HttpContext http,
             IAntiforgery csrf,IConfiguration cfg,ILoggerFactory logs,CancellationToken ct)=>
         {
-            if(!HasRole(http,"Staff","Admin"))return Results.Forbid();
             if(!await ValidCsrf(http,csrf))return BadCsrf();
             if(string.IsNullOrWhiteSpace(input.ZoneCode)||input.Action is not ("ON" or "OFF"))
                 return Results.BadRequest(new{message="Select a valid action and zone."});
@@ -558,7 +576,6 @@ public static class IrrigationWorkflowEndpoints
         return app;
     }
 
-    private static bool HasRole(HttpContext http,params string[] roles)=>roles.Any(http.User.IsInRole);
     private static string? UserId(HttpContext http)=>http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
     private static async Task<bool> ValidCsrf(HttpContext http,IAntiforgery protection)
     {

@@ -7,20 +7,15 @@ using NpgsqlTypes;
 
 namespace Campus.Api.Endpoints;
 
-// Manual plant-care reporting feature. No camera analysis or sensor coupling.
-// Optional AI suggestion (plant-ai service, PlantAi:Enabled): plant + leaf symptom, shown to reviewers only;
-// it never changes the report status. Reports are saved even when the AI service is off or down.
-// Images are stored in a restricted PostgreSQL table for this small development prototype.
+// Historical photos and saved suggestions remain available to authorized reviewers.
 public static class PlantIssueReportEndpoints
 {
-    private const long MaxImageBytes = 3 * 1024 * 1024;
-
     public sealed record UpdatePlantIssueStatus(string? Status);
 
     public static IEndpointRouteBuilder MapPlantIssueReportEndpoints(this WebApplication app)
     {
         var reports = app.MapGroup("/api/irrigation/reports")
-            .RequireAuthorization(policy => policy.RequireRole("Student", "Professor", "Staff", "Admin"));
+            .RequireAuthorization(policy => policy.RequireRole("Staff", "Admin"));
 
         reports.MapGet("/zones", async Task<IResult> (IConfiguration config, ILoggerFactory loggers, CancellationToken ct) =>
         {
@@ -41,29 +36,31 @@ public static class PlantIssueReportEndpoints
             }
         });
 
-        // Staff see assigned reports, admins see the queue, and reporters see their own submissions.
-        reports.MapGet("", async Task<IResult> (HttpContext http, [FromServices] PlantAiClient ai, IConfiguration config,
+        // Staff see only assigned reports. Admin can review the complete archive.
+        reports.MapGet("", async Task<IResult> (HttpContext http, IConfiguration config,
             ILoggerFactory loggers, CancellationToken ct) =>
         {
             var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
             var reviewer = http.User.IsInRole("Admin");
-            // AI suggestion columns are read only for reviewers and only when plant-ai is enabled,
-            // so this query is unchanged until script 08 is applied and PlantAi:Enabled=true.
-            var withAi = ai.Enabled && IsReviewer(http.User);
             try
             {
                 await using var conn = await OpenAsync(config, ct);
+                // Inference may be disabled while previously saved results are still available.
+                await using var check = new NpgsqlCommand(
+                    "SELECT to_regclass('irrigation.plant_issue_ai_diagnoses') IS NOT NULL", conn);
+                var withAi = await check.ExecuteScalarAsync(ct) is true;
                 const string columns = """
-                    p.id, campus_location, description, status, p.created_at,
-                           updated_at, reporter_user_id, z.code, z.name
+                    p.id, p.campus_location, p.description, p.status, p.created_at,
+                           p.updated_at, p.reporter_user_id, z.code, z.name, u."FullName"
                     """;
                 const string from = """
                     FROM irrigation.plant_issue_reports p
                     LEFT JOIN irrigation.zones z ON z.id = p.zone_id
+                    LEFT JOIN public."AspNetUsers" u ON @reviewer AND u."Id" = p.reporter_user_id
                     """;
                 const string where = """
-                    WHERE (@reviewer OR reporter_user_id = @userId OR (@isStaff AND EXISTS (
+                    WHERE (@reviewer OR (@isStaff AND EXISTS (
                         SELECT 1 FROM irrigation.staff_tasks t
                         WHERE t.source_type = 'Plant Issue'
                           AND t.source_id = p.id
@@ -94,7 +91,8 @@ public static class PlantIssueReportEndpoints
                         zoneCode = reader.IsDBNull(7) ? null : reader.GetString(7),
                         zoneName = reader.IsDBNull(8) ? null : reader.GetString(8),
                         photoUrl = $"/api/irrigation/reports/{id}/photo",
-                        ai = withAi ? PlantIssueAiStore.Read(reader, 9) : null
+                        requesterName = reader.IsDBNull(9) ? null : reader.GetString(9),
+                        ai = withAi ? PlantIssueAiStore.Read(reader, 10) : null
                     });
                 }
                 return Results.Ok(rows);
@@ -102,84 +100,12 @@ public static class PlantIssueReportEndpoints
             catch (Exception ex)
             {
                 loggers.CreateLogger("PlantIssueReports").LogError(ex, "Unable to list plant reports");
-                return Results.Problem(withAi
-                    ? "Plant report data unavailable. Check that script 08_plant_issue_ai_diagnoses.sql is applied, or set PlantAi:Enabled=false."
-                    : "Plant report data unavailable. Check the dev-irrigation database migration.", statusCode: 503);
+                return Results.Problem("Plant report archive unavailable.", statusCode: 503);
             }
         });
 
-        // Multipart upload with CSRF, server-side file signature and size validation.
-        reports.MapPost("", async Task<IResult> (HttpContext http, IAntiforgery antiforgery,
-            [FromServices] PlantAiClient ai, IConfiguration config, ILoggerFactory loggers, CancellationToken ct) =>
-        {
-            var userId = http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrWhiteSpace(userId)) return Results.Unauthorized();
-            if (!await IsValidCsrfAsync(http, antiforgery))
-                return Results.BadRequest(new { message = "Invalid request token. Please refresh and try again." });
-            if (!http.Request.HasFormContentType)
-                return Results.BadRequest(new { message = "Upload must use multipart/form-data." });
-
-            IFormCollection form;
-            try { form = await http.Request.ReadFormAsync(ct); }
-            catch (InvalidDataException)
-            {
-                return Results.BadRequest(new { message = "Invalid or oversized upload." });
-            }
-
-            var location = form["location"].ToString().Trim();
-            var description = form["description"].ToString().Trim();
-            var photo = form.Files.GetFile("photo");
-            if (location.Length < 3 || location.Length > 120 || description.Length > 500)
-                return Results.BadRequest(new { message = "Enter a campus location (3–120 characters); description must be at most 500 characters." });
-            if (photo is null || photo.Length == 0 || photo.Length > MaxImageBytes)
-                return Results.BadRequest(new { message = "Attach one JPG, PNG or WebP image up to 3 MB." });
-
-            byte[] image;
-            await using (var memory = new MemoryStream())
-            {
-                await photo.CopyToAsync(memory, ct);
-                image = memory.ToArray();
-            }
-            var mime = DetectSafeImageMime(image);
-            if (mime is null)
-                return Results.BadRequest(new { message = "Unsupported image format. Use JPG, PNG or WebP." });
-
-            try
-            {
-                var id = Guid.NewGuid();
-                await using var conn = await OpenAsync(config, ct);
-                const string sql = $"""
-                    INSERT INTO irrigation.plant_issue_reports
-                        (id, reporter_user_id, campus_location, description, image_mime, image_bytes, zone_id)
-                    SELECT @id, @userId, @location, @description, @mime, @image, zone.id
-                    FROM ({ReportingZones.SelectionSql}) zone
-                    """;
-                await using var cmd = new NpgsqlCommand(sql, conn);
-                cmd.Parameters.Add("id", NpgsqlDbType.Uuid).Value = id;
-                cmd.Parameters.Add("userId", NpgsqlDbType.Text).Value = userId;
-                cmd.Parameters.Add("location", NpgsqlDbType.Varchar).Value = location;
-                cmd.Parameters.Add("description", NpgsqlDbType.Varchar).Value =
-                    string.IsNullOrWhiteSpace(description) ? DBNull.Value : (object)description;
-                cmd.Parameters.Add("mime", NpgsqlDbType.Varchar).Value = mime;
-                cmd.Parameters.Add("image", NpgsqlDbType.Bytea).Value = image;
-                ReportingZones.BindSelection(cmd, form["zoneCode"].ToString());
-                if (await cmd.ExecuteNonQueryAsync(ct) == 0) return ReportingZones.InvalidSelection();
-                // Optional AI suggestion for reviewers; failures are logged and never block the report.
-                await PlantIssueAiStore.TryDiagnoseAndSaveAsync(ai, conn, id, image, mime,
-                    loggers.CreateLogger("PlantIssueReports"), ct);
-                return Results.Created($"/api/irrigation/reports/{id}", new
-                {
-                    id,
-                    message = "Plant issue report submitted successfully.",
-                    status = "Pending"
-                });
-            }
-            catch (Exception ex)
-            {
-                loggers.CreateLogger("PlantIssueReports").LogError(ex, "Unable to save plant issue report");
-                return Results.Problem("Unable to save plant report. Please try again.", statusCode: 503);
-            }
-        }).RequireAuthorization(policy => policy.RequireRole("Student", "Professor")); // CSRF validated explicitly in the handler.
+        // Keep an explicit, authorized response for clients that still use the retired form.
+        reports.MapPost("", () => Results.StatusCode(StatusCodes.Status410Gone));
 
         // Photos must never be publicly served as static files.
         reports.MapGet("/{id:guid}/photo", async Task<IResult> (Guid id, HttpContext http,
@@ -194,7 +120,7 @@ public static class PlantIssueReportEndpoints
                     SELECT reporter_user_id, image_mime, image_bytes
                     FROM irrigation.plant_issue_reports p
                     WHERE p.id = @id AND (
-                        p.reporter_user_id = @userId OR @isAdmin OR
+                        @isAdmin OR
                         (@isStaff AND EXISTS (
                             SELECT 1 FROM irrigation.staff_tasks t
                             WHERE t.source_type = 'Plant Issue'
@@ -208,8 +134,6 @@ public static class PlantIssueReportEndpoints
                 cmd.Parameters.Add("isStaff", NpgsqlDbType.Boolean).Value = http.User.IsInRole("Staff");
                 await using var reader = await cmd.ExecuteReaderAsync(ct);
                 if (!await reader.ReadAsync(ct)) return Results.NotFound();
-                if (!IsReviewer(http.User) && reader.GetString(0) != userId)
-                    return Results.NotFound();
                 http.Response.Headers.CacheControl = "private, no-store";
                 http.Response.Headers["X-Content-Type-Options"] = "nosniff";
                 return Results.File((byte[])reader.GetValue(2), reader.GetString(1));
@@ -301,9 +225,6 @@ public static class PlantIssueReportEndpoints
         return app;
     }
 
-    private static bool IsReviewer(ClaimsPrincipal user) =>
-        user.IsInRole("Staff") || user.IsInRole("Admin");
-
     private static async Task<bool> IsValidCsrfAsync(HttpContext http, IAntiforgery antiforgery)
     {
         try { await antiforgery.ValidateRequestAsync(http); return true; }
@@ -319,20 +240,5 @@ public static class PlantIssueReportEndpoints
         var conn = new NpgsqlConnection(connectionString);
         try { await conn.OpenAsync(ct); return conn; }
         catch { await conn.DisposeAsync(); throw; }
-    }
-
-    private static string? DetectSafeImageMime(byte[] image)
-    {
-        if (image.Length >= 3 && image[0] == 0xff && image[1] == 0xd8 && image[2] == 0xff)
-            return "image/jpeg";
-        if (image.Length >= 8 && image[0] == 0x89 && image[1] == 0x50 && image[2] == 0x4e &&
-            image[3] == 0x47 && image[4] == 0x0d && image[5] == 0x0a &&
-            image[6] == 0x1a && image[7] == 0x0a)
-            return "image/png";
-        if (image.Length >= 12 && image[0] == (byte)'R' && image[1] == (byte)'I' &&
-            image[2] == (byte)'F' && image[3] == (byte)'F' && image[8] == (byte)'W' &&
-            image[9] == (byte)'E' && image[10] == (byte)'B' && image[11] == (byte)'P')
-            return "image/webp";
-        return null;
     }
 }

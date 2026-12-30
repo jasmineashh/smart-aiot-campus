@@ -23,6 +23,7 @@ export interface PlantIssueReport {
   createdAt: string
   updatedAt: string
   isMine: boolean
+  requesterName: string | null
   photoUrl: string
   ai?: PlantAiSuggestion | null
 }
@@ -55,22 +56,6 @@ export const plantIssueService = {
     })
     await expectOk(response)
     return response.json() as Promise<PlantIssueReport[]>
-  },
-
-  async submit(location: string, description: string, photo: File, zoneCode?: string): Promise<void> {
-    const token = await getCsrfToken()
-    const body = new FormData()
-    body.append('location', location)
-    if (zoneCode) body.append('zoneCode', zoneCode)
-    body.append('description', description)
-    body.append('photo', photo)
-    const response = await fetch('/api/irrigation/reports', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'X-CSRF-TOKEN': token },
-      body,
-    })
-    await expectOk(response)
   },
 
   async updateStatus(id: string, status: PlantIssueStatus): Promise<void> {

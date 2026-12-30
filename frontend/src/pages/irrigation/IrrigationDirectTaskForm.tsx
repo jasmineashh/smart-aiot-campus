@@ -24,8 +24,10 @@ export default function IrrigationDirectTaskForm({ staff, onCreated }: Props) {
     event.preventDefault()
     setError('')
     setMessage('')
-    const assignedStaff = staffId || staff[0]?.id || ''
-    if (!assignedStaff) { setError('No active gardener is available.'); return }
+    if (!staffId) {
+      setError('Select a staff member.')
+      return
+    }
     if (title.trim().length < 3 || location.trim().length < 3) {
       setError('Enter a task title and location (at least 3 characters each).')
       return
@@ -44,7 +46,7 @@ export default function IrrigationDirectTaskForm({ staff, onCreated }: Props) {
         instructions: instructions.trim(),
         priority,
         dueAt: date?.toISOString() ?? null,
-        staffUserId: assignedStaff,
+        staffUserId: staffId,
       })
       setTitle('')
       setLocation('')
@@ -52,36 +54,102 @@ export default function IrrigationDirectTaskForm({ staff, onCreated }: Props) {
       setInstructions('')
       setPriority('Normal')
       setDueLocal('')
-      setMessage('Task created and assigned to the gardener.')
+      setMessage('Task created and assigned.')
       await onCreated()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create task.')
-    } finally { setBusy(false) }
+    } finally {
+      setBusy(false)
+    }
   }
 
-  return <section className="irx-card irx-direct-task" aria-label="Create gardener task">
-    <div className="irx-direct-task-head">
-      <div>
-        <span className="irx-overline">ADMINISTRATOR · DIRECT ASSIGNMENT</span>
-        <h3>Create a task</h3>
-        <p>Assign maintenance work directly, without waiting for a plant issue report.</p>
+  return (
+    <section className="irx-card irx-direct-task" aria-label="Create staff task">
+      <div className="irx-direct-task-head">
+        <div>
+          <span className="irx-overline">ADMINISTRATOR · DIRECT ASSIGNMENT</span>
+          <h3>Create a task</h3>
+          <p>Choose a staff member and add instructions for this one-time task.</p>
+        </div>
+        <span className="irx-task-chip">Staff assignment</span>
       </div>
-      <span className="irx-task-chip">Staff assignment</span>
-    </div>
-    <form className="irx-direct-grid" onSubmit={event => void submit(event)}>
-      <label>Task title *<input value={title} maxLength={160} required minLength={3} onChange={e => setTitle(e.target.value)} placeholder="e.g. Inspect irrigation line" /></label>
-      <ReportingZoneSelect value={zoneCode} onChange={setZoneCode} disabled={busy} />
-      <label>Campus location *<input value={location} maxLength={120} required minLength={3} onChange={e => setLocation(e.target.value)} placeholder="e.g. Garden A" /></label>
-      <label>Assign to gardener *<select value={staffId || staff[0]?.id || ''} required onChange={e => setStaffId(e.target.value)}><option value="">Select staff</option>{staff.map(s => <option key={s.id} value={s.id}>{s.fullName} ({s.universityId})</option>)}</select></label>
-      <label>Priority<select value={priority} onChange={e => setPriority(e.target.value as 'Low' | 'Normal' | 'High')}><option>Low</option><option>Normal</option><option>High</option></select></label>
-      <label>Due date (optional)<input type="datetime-local" value={dueLocal} onChange={e => setDueLocal(e.target.value)} /></label>
-      <label className="irx-direct-wide">Instructions (optional)<textarea value={instructions} maxLength={700} rows={3} onChange={e => setInstructions(e.target.value)} placeholder="Describe the work the gardener should perform" /></label>
-      <div className="irx-direct-actions">
-        <span>New tasks appear in the gardener's My Assigned Tasks.</span>
-        <button type="submit" disabled={busy || !staff.length || title.trim().length < 3 || location.trim().length < 3}>{busy ? 'Creating…' : 'Create & assign task'}</button>
-      </div>
-    </form>
-    {error && <p role="alert" className="irx-error">{error}</p>}
-    {message && <p role="status" className="irx-success">{message}</p>}
-  </section>
+      <form className="irx-direct-grid" onSubmit={(event) => void submit(event)}>
+        <label>
+          Task title *
+          <input
+            value={title}
+            maxLength={160}
+            required
+            minLength={3}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Inspect irrigation line"
+          />
+        </label>
+        <ReportingZoneSelect value={zoneCode} onChange={setZoneCode} disabled={busy} />
+        <label>
+          Campus location *
+          <input
+            value={location}
+            maxLength={120}
+            required
+            minLength={3}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="e.g. Garden A"
+          />
+        </label>
+        <label>
+          Assign to staff *
+          <select value={staffId} required onChange={(e) => setStaffId(e.target.value)}>
+            <option value="">Select staff</option>
+            {staff.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.fullName} ({s.universityId})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Priority
+          <select value={priority} onChange={(e) => setPriority(e.target.value as 'Low' | 'Normal' | 'High')}>
+            <option>Low</option>
+            <option>Normal</option>
+            <option>High</option>
+          </select>
+        </label>
+        <label>
+          Due date (optional, your local time)
+          <input type="datetime-local" value={dueLocal} onChange={(e) => setDueLocal(e.target.value)} />
+        </label>
+        <label className="irx-direct-wide">
+          Instructions (optional)
+          <textarea
+            value={instructions}
+            maxLength={700}
+            rows={3}
+            onChange={(e) => setInstructions(e.target.value)}
+            placeholder="Describe the work to be done"
+          />
+        </label>
+        <div className="irx-direct-actions">
+          <span>The staff member will see this assignment in My tasks.</span>
+          <button
+            type="submit"
+            disabled={busy || !staffId || title.trim().length < 3 || location.trim().length < 3}
+          >
+            {busy ? 'Creating…' : 'Create & assign task'}
+          </button>
+        </div>
+      </form>
+      {error && (
+        <p role="alert" className="irx-error">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p role="status" className="irx-success">
+          {message}
+        </p>
+      )}
+    </section>
+  )
 }

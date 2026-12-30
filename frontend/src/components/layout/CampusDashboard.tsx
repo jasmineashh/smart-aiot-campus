@@ -46,14 +46,16 @@ export default function CampusDashboard({ user, onLogout, loggingOut }: Dashboar
       available: true,
       page: 'biometrics',
     },
-    {
+  ]
+  if (isStaff || isAdmin) {
+    modules.push({
       title: 'Smart Irrigation',
-      description: 'Environmental monitoring and automated irrigation.',
+      description: 'Monitor campus zones, review plant health and manage assigned tasks.',
       icon: 'I',
       available: true,
       page: 'irrigation',
-    },
-  ]
+    })
+  }
 
   const pageTitles: Record<Page, string> = {
     overview: 'Overview',
@@ -161,7 +163,7 @@ export default function CampusDashboard({ user, onLogout, loggingOut }: Dashboar
           {page === 'my-vehicles' && <MyVehiclesPage />}
           {page === 'parking' && <ParkingPage onBack={() => navigate('overview')} />}
           {page === 'biometrics' && <BiometricsPage onBack={() => navigate('overview')} />}
-          {page === 'irrigation' && <IrrigationRolePortal user={user} onBack={() => navigate('overview')} />}
+          {page === 'irrigation' && (isStaff || isAdmin) && <IrrigationRolePortal user={user} onBack={() => navigate('overview')} />}
 
           {page === 'parking-admin' && isAdmin && (
             <>
